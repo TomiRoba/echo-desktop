@@ -1,6 +1,8 @@
 package dev.echo.desktop
 
+import dev.echo.player.data.LocalTracks
 import java.io.BufferedOutputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
@@ -17,7 +19,11 @@ import kotlin.concurrent.thread
  * NIO selector, and on some Windows setups the selector's internal pipe can't be created, which
  * killed the app at start.
  */
-class AudioServer(private val cache: AudioCache) {
+class AudioServer(
+    private val cache: AudioCache,
+    /** The file of a track that lies on this computer: read from where it is, never copied to the cache. */
+    private val local: (id: String) -> File? = { null },
+) {
 
     private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
 
@@ -66,7 +72,8 @@ class AudioServer(private val cache: AudioCache) {
         }
         val id = URLDecoder.decode(path.removePrefix("/audio/"), Charsets.UTF_8)
         val audio = try {
-            cache.open(id).also { it.length() } // waits for the first chunk; fails fast if YouTube does
+            val audio = if (LocalTracks.isLocal(id)) AudioCache.Audio.Complete(local(id) ?: throw IOException("Gone")) else cache.open(id)
+            audio.also { it.length() } // waits for the first chunk; fails fast if YouTube does
         } catch (e: Exception) {
             respond(out, "502 Bad Gateway")
             return

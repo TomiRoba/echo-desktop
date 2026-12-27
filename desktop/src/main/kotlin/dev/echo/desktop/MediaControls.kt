@@ -70,7 +70,11 @@ class MediaControls private constructor(private val smtc: Pointer, private val h
 
     /** The cover, by URL; Windows downloads it itself. Optional: on failure the flyout shows no picture. */
     private fun thumbnail(url: String?) {
-        if (url == null) return
+        // A picture from a file can't be handed over this way; the last track's must not stay.
+        if (url == null || !url.startsWith("http")) {
+            runCatching { invoke(updater, UPDATER_PUT_THUMBNAIL, Pointer.NULL) }
+            return
+        }
         runCatching {
             val uriFactory = activationFactory("Windows.Foundation.Uri", IID_URI_FACTORY)
             val uri = withHString(url) { callOut(uriFactory, URI_CREATE, it) }

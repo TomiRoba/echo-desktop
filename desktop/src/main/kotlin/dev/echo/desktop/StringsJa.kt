@@ -269,6 +269,24 @@ object JaStrings : Strings() {
     override val importOpen = "開く"
     override val importClose = "完了"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "音量をそろえる"
+    override val evenLoudnessHint = "大きな曲を静かな曲に合わせて下げ、急な音量の変化をなくします"
+    override val showMore = "もっと見る"
+    override val showLess = "閉じる"
+    override val artistYours = "Echoのあなたの曲"
+    override val artistSimilar = "似ているアーティスト"
+    override val artistClips = "ミュージックビデオ"
+    override val artistClipsHint = "YouTubeで開きます"
+    override val artistAbout = "アーティストについて"
+    override val deviceMusic = "このパソコンの曲"
+    override val deviceMusicNone = "「ミュージック」フォルダーに曲を入れるか、設定で別のフォルダーを選んでください"
+    override val deviceMusicSearching = "音楽を探しています…"
+    override val musicFolders = "音楽フォルダー"
+    override val musicFoldersHint = "中の曲をEchoが自動で見つけます。ファイルは移動も送信もされません"
+    override val addFolder = "フォルダーを追加"
+    override val removeFolder = "外す"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "プレーヤーの見た目"
     override val playerStyleHint = "全画面プレーヤーの表示"

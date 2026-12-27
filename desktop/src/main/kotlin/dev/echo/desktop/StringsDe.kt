@@ -269,6 +269,24 @@ object DeStrings : Strings() {
     override val importOpen = "Öffnen"
     override val importClose = "Fertig"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Gleiche Lautstärke"
+    override val evenLoudnessHint = "Laute Titel werden an ruhige angeglichen, ohne plötzliche Sprünge"
+    override val showMore = "Mehr"
+    override val showLess = "Weniger"
+    override val artistYours = "Deine Titel in Echo"
+    override val artistSimilar = "Ähnliche Künstler"
+    override val artistClips = "Musikvideos"
+    override val artistClipsHint = "Öffnen sich auf YouTube"
+    override val artistAbout = "Über"
+    override val deviceMusic = "Auf diesem Computer"
+    override val deviceMusicNone = "Lege Musik in deinen Musikordner oder wähle in den Einstellungen einen anderen"
+    override val deviceMusicSearching = "Suche Musik…"
+    override val musicFolders = "Musikordner"
+    override val musicFoldersHint = "Echo findet die Titel darin von selbst. Die Dateien bleiben, wo sie sind, und werden nirgendwohin gesendet"
+    override val addFolder = "Ordner hinzufügen"
+    override val removeFolder = "Entfernen"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Player-Ansicht"
     override val playerStyleHint = "So sieht der Player im Vollbild aus"

@@ -269,6 +269,24 @@ object KoStrings : Strings() {
     override val importOpen = "열기"
     override val importClose = "완료"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "균일한 음량"
+    override val evenLoudnessHint = "큰 곡을 조용한 곡에 맞춰 낮춰 갑자기 커지지 않습니다"
+    override val showMore = "더 보기"
+    override val showLess = "접기"
+    override val artistYours = "Echo에 있는 내 곡"
+    override val artistSimilar = "비슷한 아티스트"
+    override val artistClips = "뮤직비디오"
+    override val artistClipsHint = "YouTube에서 열립니다"
+    override val artistAbout = "아티스트 소개"
+    override val deviceMusic = "이 컴퓨터의 음악"
+    override val deviceMusicNone = "음악 폴더에 음악을 넣거나 설정에서 다른 폴더를 선택하세요"
+    override val deviceMusicSearching = "음악을 찾는 중…"
+    override val musicFolders = "음악 폴더"
+    override val musicFoldersHint = "Echo가 폴더 속 곡을 알아서 찾습니다. 파일은 그대로 있고 어디로도 전송되지 않습니다"
+    override val addFolder = "폴더 추가"
+    override val removeFolder = "제거"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "플레이어 모양"
     override val playerStyleHint = "전체 화면 플레이어의 모습"

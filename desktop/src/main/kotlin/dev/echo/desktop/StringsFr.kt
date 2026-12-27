@@ -269,6 +269,24 @@ object FrStrings : Strings() {
     override val importOpen = "Ouvrir"
     override val importClose = "Terminé"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Volume égal"
+    override val evenLoudnessHint = "Les morceaux forts sont ramenés au niveau des plus calmes, sans sauts brusques"
+    override val showMore = "Plus"
+    override val showLess = "Moins"
+    override val artistYours = "À vous dans Echo"
+    override val artistSimilar = "Artistes similaires"
+    override val artistClips = "Clips"
+    override val artistClipsHint = "Ils s’ouvrent sur YouTube"
+    override val artistAbout = "À propos"
+    override val deviceMusic = "Sur cet ordinateur"
+    override val deviceMusicNone = "Placez de la musique dans votre dossier Musique ou choisissez-en un autre dans les réglages"
+    override val deviceMusicSearching = "Recherche de musique…"
+    override val musicFolders = "Dossiers de musique"
+    override val musicFoldersHint = "Echo y trouve les morceaux tout seul. Les fichiers restent en place et ne sont envoyés nulle part"
+    override val addFolder = "Ajouter un dossier"
+    override val removeFolder = "Retirer"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Style du lecteur"
     override val playerStyleHint = "L’apparence du lecteur plein écran"

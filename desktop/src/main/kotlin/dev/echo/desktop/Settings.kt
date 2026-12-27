@@ -121,6 +121,22 @@ class Settings(private val file: File) {
             save()
         }
 
+    /** Loud tracks turned down to match calm ones; on until turned off. */
+    var evenLoudness: Boolean
+        get() = props.getProperty("evenLoudness")?.toBooleanStrictOrNull() ?: true
+        set(value) {
+            props.setProperty("evenLoudness", value.toString())
+            save()
+        }
+
+    /** Folders Echo looks for music files in; the user's Music folder until changed. */
+    var musicFolders: List<File>
+        get() = props.getProperty("musicFolders")?.split('|')?.filter { it.isNotBlank() }?.map(::File) ?: listOf(LocalMusic.musicFolder())
+        set(value) {
+            props.setProperty("musicFolders", value.joinToString("|") { it.path }) // no path has a | in it
+            save()
+        }
+
     /** Audio quality: follow the connection (until picked), always the best, or always light. */
     var audioQuality: QualityMode
         get() = QualityMode.entries.find { it.name == props.getProperty("audioQuality") } ?: QualityMode.Auto

@@ -40,12 +40,16 @@ class CrossfadeTest {
 
     @Test
     fun gainBecomesPreampWithinVlcsRange() {
-        assertEquals(0f, CrossfadeCurve.preampDb(1f), 1e-6f)
-        assertEquals(-6.02f, CrossfadeCurve.preampDb(0.5f), 0.01f)
-        assertEquals(-20f, CrossfadeCurve.preampDb(0.1f), 0.01f)
-        assertEquals(CrossfadeCurve.FLOOR_DB, CrossfadeCurve.preampDb(0.01f))
-        assertEquals(CrossfadeCurve.FLOOR_DB, CrossfadeCurve.preampDb(0f))
-        assertEquals(0f, CrossfadeCurve.preampDb(1.5f), 1e-6f)
+        assertEquals(0f, CrossfadeCurve.gainDb(1f), 1e-6f)
+        assertEquals(-6.02f, CrossfadeCurve.gainDb(0.5f), 0.01f)
+        assertEquals(-20f, CrossfadeCurve.gainDb(0.1f), 0.01f)
+        assertEquals(CrossfadeCurve.FLOOR_DB, CrossfadeCurve.gainDb(0.01f))
+        assertEquals(CrossfadeCurve.FLOOR_DB, CrossfadeCurve.gainDb(0f))
+        assertEquals(0f, CrossfadeCurve.gainDb(1.5f), 1e-6f)
+        // As it is: VLC's equalizer starts 12 dB below the sound it gets.
+        assertEquals(12f, CrossfadeCurve.preamp(0f), 0f)
+        assertEquals(-20f, CrossfadeCurve.preamp(CrossfadeCurve.FLOOR_DB), 0f)
+        assertEquals(-20f, CrossfadeCurve.preamp(-50f), 0f)
     }
 
     @Test

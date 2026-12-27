@@ -112,6 +112,8 @@ data class ArtistPage(
     /** Still looking for the songs. */
     val searching: Boolean = true,
     val failed: Boolean = false,
+    /** The artist's number in the catalog, once it's known who they are. */
+    val id: Long? = null,
 )
 
 /** An album's songs found on YouTube so far, in the album's order; [total] once the catalog said how many there are. */
@@ -184,7 +186,7 @@ class Artists(
         scope.launch {
             val artist = runCatching { withContext(Dispatchers.IO) { catalog.artist(name) } }.getOrNull()
             if (artist == null) return@launch withoutCatalog(key, name)
-            pages[key] = ArtistPage(artist.name, artist.picture)
+            pages[key] = ArtistPage(artist.name, artist.picture, id = artist.id)
             coroutineScope {
                 val top = async(Dispatchers.IO) { runCatching { catalog.popular(artist) }.getOrDefault(emptyList()) }
                 val albums = async(Dispatchers.IO) { runCatching { catalog.albums(artist) }.getOrDefault(emptyList()) }

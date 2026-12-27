@@ -269,6 +269,24 @@ object PtStrings : Strings() {
     override val importOpen = "Abrir"
     override val importClose = "Concluído"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Volume uniforme"
+    override val evenLoudnessHint = "Músicas altas baixam ao nível das calmas, sem saltos bruscos"
+    override val showMore = "Mais"
+    override val showLess = "Menos"
+    override val artistYours = "Suas no Echo"
+    override val artistSimilar = "Artistas parecidos"
+    override val artistClips = "Clipes"
+    override val artistClipsHint = "Abrem no YouTube"
+    override val artistAbout = "Sobre"
+    override val deviceMusic = "Neste computador"
+    override val deviceMusicNone = "Coloque músicas na pasta Música ou escolha outra nas configurações"
+    override val deviceMusicSearching = "Procurando músicas…"
+    override val musicFolders = "Pastas de música"
+    override val musicFoldersHint = "O Echo encontra as músicas sozinho. Os arquivos ficam onde estão e não são enviados a lugar nenhum"
+    override val addFolder = "Adicionar pasta"
+    override val removeFolder = "Remover"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Visual do player"
     override val playerStyleHint = "Como o player fica em tela cheia"

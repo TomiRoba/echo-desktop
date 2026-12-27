@@ -204,7 +204,8 @@ data class Presence(
             DISCORD_LOGO.isNotEmpty() -> assets.put("large_image", DISCORD_LOGO).put("large_text", fit(track.title))
         }
         if (assets.length() > 0) activity.put("assets", assets)
-        activity.put(
+        // A file on this computer has no page to open.
+        if (!dev.echo.player.data.LocalTracks.isLocal(track.id)) activity.put(
             "buttons",
             JSONArray().put(
                 JSONObject()

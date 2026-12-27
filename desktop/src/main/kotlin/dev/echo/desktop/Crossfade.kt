@@ -16,6 +16,11 @@ object TrackFade {
     var seconds by mutableStateOf(0)
 }
 
+/** The "even loudness" setting (see LoudnessLevel): on until turned off. */
+object EvenLoudness {
+    var on by mutableStateOf(true)
+}
+
 /** The "audio quality" setting as the screen shows it, and the one choice of stream it steers. */
 object SoundQuality {
     var mode by mutableStateOf(dev.echo.player.data.QualityMode.Auto)
@@ -30,10 +35,19 @@ object SoundQuality {
  * Both tracks play through the same Windows audio session, so VLC's volume can't tell them
  * apart: turning one down turns both down. Each player's own gain is its equalizer's preamp
  * instead, which reaches down to [FLOOR_DB] only; below that a track is simply stopped.
+ * The same gain evens out how loud tracks are (see LoudnessLevel), under whatever a fade does.
  */
 object CrossfadeCurve {
-    /** The quietest a player's own gain goes, in dB (VLC's equalizer preamp limit). */
-    const val FLOOR_DB = -20f
+    /**
+     * The preamp at which VLC's equalizer leaves the sound as it is. It isn't 0: the equalizer
+     * takes the sound at a quarter of its level (measured: 12.0 dB quieter with everything at 0).
+     */
+    const val UNITY_DB = 12f
+    /** VLC's limits for the preamp. */
+    const val MIN_PREAMP_DB = -20f
+    const val MAX_PREAMP_DB = 20f
+    /** The quietest a player's own gain goes, in dB. */
+    const val FLOOR_DB = MIN_PREAMP_DB - UNITY_DB
     /** A fade shorter than this sounds like a cut, not a fade: then there's none. */
     const val MIN_MS = 1_000L
 
@@ -47,8 +61,11 @@ object CrossfadeCurve {
         return cos(p) to sin(p)
     }
 
-    /** [gain] (0..1) as a preamp setting, in dB, within what VLC takes. */
-    fun preampDb(gain: Float): Float =
+    /** The preamp that changes the sound by [db] (0: as it is), within what VLC takes. */
+    fun preamp(db: Float): Float = (UNITY_DB + db).coerceIn(MIN_PREAMP_DB, MAX_PREAMP_DB)
+
+    /** [gain] (0..1) in dB, no lower than [FLOOR_DB]. */
+    fun gainDb(gain: Float): Float =
         if (gain <= 0f) FLOOR_DB else (20 * log10(gain.coerceAtMost(1f))).coerceIn(FLOOR_DB, 0f)
 
     /**

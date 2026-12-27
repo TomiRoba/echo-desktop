@@ -274,6 +274,24 @@ object UkStrings : Strings() {
     override val importOpen = "Відкрити"
     override val importClose = "Готово"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Однакова гучність"
+    override val evenLoudnessHint = "Гучні пісні стишуються до рівня спокійних, без різких стрибків"
+    override val showMore = "Ще"
+    override val showLess = "Згорнути"
+    override val artistYours = "У тебе в Echo"
+    override val artistSimilar = "Схожі виконавці"
+    override val artistClips = "Кліпи"
+    override val artistClipsHint = "Відкриваються на YouTube"
+    override val artistAbout = "Про виконавця"
+    override val deviceMusic = "На комп’ютері"
+    override val deviceMusicNone = "Поклади музику в папку «Музика» або вибери свою папку в налаштуваннях"
+    override val deviceMusicSearching = "Шукаю музику…"
+    override val musicFolders = "Папки з музикою"
+    override val musicFoldersHint = "Echo сам знаходить у них пісні. Файли лишаються на місці й нікуди не надсилаються"
+    override val addFolder = "Додати папку"
+    override val removeFolder = "Прибрати"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Вигляд плеєра"
     override val playerStyleHint = "Як виглядає плеєр на весь екран"

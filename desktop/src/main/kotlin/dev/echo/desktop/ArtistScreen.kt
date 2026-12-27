@@ -1,5 +1,6 @@
 package dev.echo.desktop
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,16 +20,20 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -44,7 +49,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import dev.echo.player.data.Library
 import dev.echo.player.data.Track
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val HeroHeight = 420.dp
 
@@ -60,9 +68,21 @@ fun ArtistScreen(
     onAlbum: (CatalogAlbum) -> Unit,
     menu: @Composable ColumnScope.(Track, close: () -> Unit) -> Unit,
     bottomInset: Dp = 0.dp,
+    mores: ArtistMores? = null,
+    library: Library? = null,
+    /** Music files on this computer: those by the artist are shown among the listener's own. */
+    files: List<Track> = emptyList(),
+    onArtist: (String) -> Unit = {},
+    onClip: (Track) -> Unit = {},
 ) {
     LaunchedEffect(name) { artists.open(name) }
     val page = artists.page(name) ?: ArtistPage(name)
+    val language = Lang.current.code
+    // After the songs, which matter more and are asked of the same places.
+    if (mores != null && !page.searching) LaunchedEffect(page.name, page.id, language) { mores.load(page.name, page.id, language, page.popular.map { it.title }) }
+    val more = mores?.pages?.collectAsState()?.value?.get(ArtistMores.key(page.name, language)) ?: ArtistMore()
+    val yours = if (library != null) yoursBy(page.name, library, files) else emptyList()
+    var allYours by remember(name) { mutableStateOf(false) }
     val list = rememberLazyListState()
     val (singles, albums) = remember(page.albums) { page.albums.partition { it.single } }
     Box(Modifier.fillMaxSize()) {
@@ -82,8 +102,22 @@ fun ArtistScreen(
             }
             if (page.searching) item(key = "searching") { Note(S.artistSearching) }
             if (page.failed) item(key = "failed") { Note(S.artistNotFound) }
+            if (yours.isNotEmpty()) {
+                item(key = "yours") { SectionTitle(S.artistYours, Modifier.padding(horizontal = PagePadding)) }
+                items(if (allYours) yours else yours.take(YOURS_SHOWN), key = { "yours|" + it.id }) { track ->
+                    Box(Modifier.padding(horizontal = PagePadding - 8.dp).widthIn(max = PageMaxWidth + 16.dp)) {
+                        TrackRow(track, track.id == playingId, soundOn = soundOn, onClick = { onPlay(track, yours) }) { close -> menu(track, close) }
+                    }
+                }
+                if (yours.size > YOURS_SHOWN) item(key = "yours-more") {
+                    TextLink(if (allYours) S.showLess else S.showMore, Modifier.padding(horizontal = PagePadding, vertical = 8.dp)) { allYours = !allYours }
+                }
+            }
             if (albums.isNotEmpty()) item(key = "albums") { AlbumRow(S.artistAlbums, albums, "artist-albums", onAlbum) }
             if (singles.isNotEmpty()) item(key = "singles") { AlbumRow(S.artistSingles, singles, "artist-singles", onAlbum) }
+            more.clips?.takeIf { it.isNotEmpty() }?.let { item(key = "clips") { ClipRow(it, onClip) } }
+            more.similar?.takeIf { it.isNotEmpty() }?.let { item(key = "similar") { SimilarRow(it, onArtist) } }
+            more.about?.let { item(key = "about") { About(it) } }
         }
         PageScrollbar(rememberScrollbarAdapter(list), bottomInset)
     }
@@ -172,6 +206,113 @@ private fun AlbumRow(title: String, albums: List<CatalogAlbum>, tag: String, onA
             items(albums, key = { it.id }) { album -> AlbumTile(album) { onAlbum(album) } }
         }
         GlassScrollbar(rememberScrollbarAdapter(row), Modifier.padding(top = 6.dp), vertical = false)
+    }
+}
+
+private const val YOURS_SHOWN = 5
+
+/** Worked out off the UI thread: a library can hold thousands of songs. */
+@Composable
+private fun yoursBy(name: String, library: Library, files: List<Track>): List<Track> {
+    val favorites by library.favorites.collectAsState()
+    val playlists by library.playlists.collectAsState()
+    val stats by library.stats.collectAsState()
+    val out by produceState(emptyList<Track>(), name, favorites, playlists, stats, files) {
+        value = withContext(Dispatchers.Default) { ArtistMores.yours(name, favorites, files, playlists, stats) }
+    }
+    return out
+}
+
+@Composable
+private fun TextLink(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Medium,
+        color = Ink.Text,
+        modifier = modifier.tappable(onClick = onClick),
+    )
+}
+
+@Composable
+private fun ClipRow(clips: List<Track>, onClip: (Track) -> Unit) {
+    Column(Modifier.padding(horizontal = PagePadding)) {
+        SectionTitle(S.artistClips)
+        Text(S.artistClipsHint, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodySmall, color = Ink.Muted)
+        val row = rememberLazyListState()
+        LazyRow(
+            Modifier.dragToScroll(row).testTag("artist-clips"),
+            state = row,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            contentPadding = PaddingValues(end = 8.dp),
+        ) {
+            items(clips, key = { it.id }) { clip ->
+                val source = remember { MutableInteractionSource() }
+                Column(Modifier.width(272.dp).tappable(pressed = 0.97f, source = source, onClick = { onClip(clip) }).testTag("clip")) {
+                    Box(Modifier.width(272.dp).height(153.dp).clip(RoundedCornerShape(12.dp)).background(Ink.Raised)) {
+                        AsyncImage(clip.thumbnail, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = Grayscale)
+                        Text(
+                            formatTime(clip.durationSec),
+                            Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 6.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.bodySmall.merge(Figures),
+                            color = Color.White,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(clip.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = Ink.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        GlassScrollbar(rememberScrollbarAdapter(row), Modifier.padding(top = 6.dp), vertical = false)
+    }
+}
+
+@Composable
+private fun SimilarRow(similar: List<SimilarArtist>, onArtist: (String) -> Unit) {
+    Column(Modifier.padding(horizontal = PagePadding)) {
+        SectionTitle(S.artistSimilar)
+        val row = rememberLazyListState()
+        LazyRow(
+            Modifier.dragToScroll(row).testTag("artist-similar"),
+            state = row,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            contentPadding = PaddingValues(end = 8.dp),
+        ) {
+            items(similar, key = { it.name }) { artist ->
+                val source = remember { MutableInteractionSource() }
+                Column(
+                    Modifier.width(128.dp).tappable(pressed = 0.97f, source = source, onClick = { onArtist(artist.name) }).testTag("similar"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Artwork(artist.picture, 128.dp, corner = 64.dp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(artist.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = Ink.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        GlassScrollbar(rememberScrollbarAdapter(row), Modifier.padding(top = 6.dp), vertical = false)
+    }
+}
+
+@Composable
+private fun About(about: ArtistAbout) {
+    var open by remember(about) { mutableStateOf(false) }
+    var long by remember(about) { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = PagePadding).widthIn(max = 720.dp)) {
+        SectionTitle(S.artistAbout)
+        Text(
+            about.text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = Ink.Muted,
+            maxLines = if (open) Int.MAX_VALUE else 4,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!open) long = it.hasVisualOverflow },
+            modifier = Modifier.testTag("artist-about"),
+        )
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (long || open) TextLink(if (open) S.showLess else S.showMore) { open = !open }
+            TextLink("Wikipedia") { openInBrowser(about.url) }
+        }
     }
 }
 

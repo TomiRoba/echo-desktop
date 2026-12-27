@@ -35,9 +35,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.echo.player.data.QualityMode
 import dev.echo.player.data.Track
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -278,6 +281,8 @@ private fun MiniSettings() = Group(null) {
 private fun SoundSettings() = Group(null) {
     ChoiceRow(S.crossfade, S.crossfadeHint, TrackFade.choices, TrackFade.seconds, { fadeName(it) }, "crossfade") { TrackFade.seconds = it }
     Hairline()
+    SettingRow(S.evenLoudness, S.evenLoudnessHint) { OnOff(EvenLoudness.on, "even-loudness") { EvenLoudness.on = it } }
+    Hairline()
     ChoiceRow(
         S.audioQuality, S.audioQualityHint, QualityMode.entries, SoundQuality.mode,
         {
@@ -289,6 +294,31 @@ private fun SoundSettings() = Group(null) {
         },
         "audioQuality",
     ) { SoundQuality.mode = it }
+    LocalMusic.store?.let { MusicFolders(it) }
+}
+
+/** Where Echo looks for music files: each folder with a way to take it out, and one more. */
+@Composable
+private fun MusicFolders(music: LocalMusic) {
+    val folders by music.folders.collectAsState()
+    val scope = rememberCoroutineScope()
+    Hairline()
+    SettingRow(S.musicFolders, S.musicFoldersHint) {
+        CapsuleButton(S.addFolder, AppIcons.Add) {
+            scope.launch {
+                val picked = pickFolder(S.musicFolders) ?: return@launch
+                val now = music.folders.value
+                if (now.none { it.path.equals(picked.path, ignoreCase = true) }) music.setFolders(now + picked)
+            }
+        }
+    }
+    for (folder in folders) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(folder.path, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Ink.Muted, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+            Spacer(Modifier.width(12.dp))
+            CapsuleButton(S.removeFolder) { music.setFolders(music.folders.value - folder) }
+        }
+    }
 }
 
 // ---- The pictures ----

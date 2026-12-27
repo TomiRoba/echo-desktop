@@ -273,6 +273,24 @@ object PlStrings : Strings() {
     override val importOpen = "Otwórz"
     override val importClose = "Gotowe"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Równa głośność"
+    override val evenLoudnessHint = "Głośne utwory są ściszane do poziomu spokojnych, bez nagłych skoków"
+    override val showMore = "Więcej"
+    override val showLess = "Mniej"
+    override val artistYours = "Twoje w Echo"
+    override val artistSimilar = "Podobni wykonawcy"
+    override val artistClips = "Teledyski"
+    override val artistClipsHint = "Otwierają się na YouTube"
+    override val artistAbout = "O wykonawcy"
+    override val deviceMusic = "Na tym komputerze"
+    override val deviceMusicNone = "Umieść muzykę w folderze Muzyka albo wybierz inny w ustawieniach"
+    override val deviceMusicSearching = "Szukam muzyki…"
+    override val musicFolders = "Foldery z muzyką"
+    override val musicFoldersHint = "Echo sam znajduje w nich utwory. Pliki zostają na miejscu i nie są nigdzie wysyłane"
+    override val addFolder = "Dodaj folder"
+    override val removeFolder = "Usuń"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Wygląd odtwarzacza"
     override val playerStyleHint = "Jak wygląda odtwarzacz na pełnym ekranie"

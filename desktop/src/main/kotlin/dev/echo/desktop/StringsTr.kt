@@ -269,6 +269,24 @@ object TrStrings : Strings() {
     override val importOpen = "Aç"
     override val importClose = "Tamam"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Eşit ses düzeyi"
+    override val evenLoudnessHint = "Yüksek sesli şarkılar sakin olanlara göre kısılır, ani sıçrama olmaz"
+    override val showMore = "Daha fazla"
+    override val showLess = "Daha az"
+    override val artistYours = "Echo’daki şarkıların"
+    override val artistSimilar = "Benzer sanatçılar"
+    override val artistClips = "Klipler"
+    override val artistClipsHint = "YouTube’da açılır"
+    override val artistAbout = "Hakkında"
+    override val deviceMusic = "Bu bilgisayarda"
+    override val deviceMusicNone = "Müzik klasörüne müzik koy ya da ayarlardan başka bir klasör seç"
+    override val deviceMusicSearching = "Müzik aranıyor…"
+    override val musicFolders = "Müzik klasörleri"
+    override val musicFoldersHint = "Echo içlerindeki şarkıları kendisi bulur. Dosyalar yerinde kalır ve hiçbir yere gönderilmez"
+    override val addFolder = "Klasör ekle"
+    override val removeFolder = "Kaldır"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Oynatıcı görünümü"
     override val playerStyleHint = "Tam ekran oynatıcının görünümü"

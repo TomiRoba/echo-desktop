@@ -83,6 +83,8 @@ sealed interface Screen {
     data object Wave : Screen
     data object Search : Screen
     data object Favorites : Screen
+    /** The music files on this computer. */
+    data object Computer : Screen
     data object Settings : Screen
     data class PlaylistScreen(val id: String) : Screen
     data object Profile : Screen
@@ -104,6 +106,8 @@ fun App(
     login: Login? = null,
     catalog: Catalog? = null,
     matches: MatchCache = MatchCache(null),
+    music: LocalMusic? = LocalMusic.store,
+    mores: ArtistMores? = null,
 ) {
     EchoTheme {
         val scope = rememberCoroutineScope()
@@ -111,6 +115,7 @@ fun App(
         val artists = remember {
             Artists(scope, catalog ?: Catalog(http), search = { dev.echo.player.data.YouTube.search(it).tracks }, known = matches)
         }
+        val artistMores = remember { mores ?: ArtistMores(http, dev.echo.player.data.YouTube::clips) }
         /** The album playing while its songs are still being found: those that come later join the queue. */
         var albumPlaying by remember { mutableStateOf<Long?>(null) }
         var screen by remember { mutableStateOf<Screen>(Screen.Wave) }
@@ -294,7 +299,7 @@ fun App(
         }
         var backTo by remember { mutableStateOf<Screen>(Screen.Wave) }
         LaunchedEffect(screen) {
-            if (screen != Screen.Favorites && screen !is Screen.PlaylistScreen && screen !is Screen.Mix && !screen.nested) backTo = screen
+            if (screen != Screen.Favorites && screen != Screen.Computer && screen !is Screen.PlaylistScreen && screen !is Screen.Mix && !screen.nested) backTo = screen
             if (!screen.nested) trail.clear()
         }
         fun openNested(next: Screen) {
@@ -332,6 +337,7 @@ fun App(
                         playlists = playlists,
                         onNewPlaylist = { dialog = Dialog.NewPlaylist() },
                         bottomInset = bottomInset,
+                        files = music != null,
                     )
                     AnimatedContent(
                         targetState = screen,
@@ -383,6 +389,14 @@ fun App(
                                 onBack = ::goBack,
                                 onPlay = play,
                                 onAlbum = { openNested(Screen.Album(it, artists.page(s.name)?.name ?: s.name)) },
+                                mores = artistMores,
+                                library = library,
+                                files = music?.tracks?.collectAsState()?.value.orEmpty(),
+                                onArtist = ::openArtist,
+                                onClip = { clip ->
+                                    player.pause()
+                                    openInBrowser("https://www.youtube.com/watch?v=${clip.id}")
+                                },
                                 menu = trackMenu(null),
                                 bottomInset = bottomInset,
                             )
@@ -419,6 +433,25 @@ fun App(
                                 bottomInset = bottomInset,
                                 onMove = library::moveFavorite,
                             )
+                            Screen.Computer -> if (music != null) {
+                                LaunchedEffect(Unit) { music.refresh() }
+                                val files by music.tracks.collectAsState()
+                                val scanning by music.scanning.collectAsState()
+                                CollectionScreen(
+                                    title = S.deviceMusic,
+                                    tracks = files,
+                                    playingId = playingId,
+                                    soundOn = soundOn,
+                                    onBack = { screen = backTo },
+                                    onPlay = play,
+                                    menu = trackMenu(null),
+                                    headerMenu = { close ->
+                                        MenuItem(S.musicFolders, tag = "menu-folders") { close(); openNested(Screen.SettingsPart(SettingsSection.Sound)) }
+                                    },
+                                    bottomInset = bottomInset,
+                                    emptyNote = if (scanning) S.deviceMusicSearching else S.deviceMusicNone,
+                                )
+                            }
                             is Screen.PlaylistScreen -> {
                                 val playlist = playlists.find { it.id == s.id }
                                 if (playlist == null) {
@@ -573,6 +606,8 @@ private fun Sidebar(
     playlists: List<Playlist>,
     onNewPlaylist: () -> Unit,
     bottomInset: androidx.compose.ui.unit.Dp,
+    /** Whether there's a place for music files of this computer. */
+    files: Boolean,
 ) {
     val place = when (screen) {
         Screen.Wave, Screen.Search, Screen.Settings, Screen.Profile -> screen
@@ -605,6 +640,7 @@ private fun Sidebar(
             RailItem(S.favorites, screen == Screen.Favorites, "rail-favorites", onClick = { onSelect(Screen.Favorites) }) { hovered ->
                 FavoritesTile(screen == Screen.Favorites || hovered)
             }
+            if (files) RailIcon(S.deviceMusic, AppIcons.Note, screen == Screen.Computer, "rail-computer") { onSelect(Screen.Computer) }
             for (playlist in playlists) {
                 RailItem(
                     playlist.name,

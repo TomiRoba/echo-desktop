@@ -1,5 +1,6 @@
 package dev.echo.player.data
 
+import com.grack.nanojson.JsonObject
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.NewPipe
@@ -88,6 +89,9 @@ object YouTube {
         }
         return searchVideos(query)
     }
+
+    /** Videos for the clips on an artist's page; [query] is the artist, or the artist and a song. */
+    fun clips(query: String): List<Track> = searchWith("$query official video", YoutubeSearchQueryHandlerFactory.VIDEOS).tracks
 
     private fun searchVideos(query: String): SearchPage = try {
         searchWith(query, YoutubeSearchQueryHandlerFactory.VIDEOS)
@@ -300,6 +304,7 @@ object YouTube {
             .filter { !it.has("audioTrack") || it.getObject("audioTrack").getBoolean("audioIsDefault", false) }
             // The same stream with its loud and quiet parts evened out: the plain one sounds as made.
             .filter { !it.getBoolean("isDrc", false) }
+        tellLoudness(id, audio)
         val offered = audio.map {
             val bitrate = if (it.getInt("averageBitrate") > 0) it.getInt("averageBitrate") else it.getInt("bitrate")
             AudioFormat(it.getInt("itag"), it.getString("mimeType", ""), bitrate)
@@ -321,6 +326,18 @@ object YouTube {
         }
         val chosen = pickAudio(offered, quality) ?: throw ExtractionException("У трека нет аудиопотока")
         return streams[offered.indexOf(chosen)].content
+    }
+
+    /**
+     * Told how loud a track is as its stream is looked up (see [LoudnessLevel]), on the thread that
+     * did it: YouTube says it along with the link.
+     */
+    @Volatile
+    var onLoudness: (id: String, loudness: Float) -> Unit = { _, _ -> }
+
+    private fun tellLoudness(id: String, formats: List<JsonObject>) {
+        val said = formats.firstOrNull { it.has("loudnessDb") } ?: return
+        runCatching { onLoudness(id, said.getDouble("loudnessDb").toFloat()) }
     }
 
     /** Forgets the links of [id], of every quality. */

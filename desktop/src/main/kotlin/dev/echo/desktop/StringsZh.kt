@@ -269,6 +269,24 @@ object ZhStrings : Strings() {
     override val importOpen = "打开"
     override val importClose = "完成"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "统一响度"
+    override val evenLoudnessHint = "将较响的歌曲降到与安静歌曲相近，避免音量突变"
+    override val showMore = "更多"
+    override val showLess = "收起"
+    override val artistYours = "你在 Echo 中的歌曲"
+    override val artistSimilar = "相似艺人"
+    override val artistClips = "MV"
+    override val artistClipsHint = "将在 YouTube 打开"
+    override val artistAbout = "关于艺人"
+    override val deviceMusic = "本机音乐"
+    override val deviceMusicNone = "将音乐放入“音乐”文件夹，或在设置中选择其他文件夹"
+    override val deviceMusicSearching = "正在查找音乐…"
+    override val musicFolders = "音乐文件夹"
+    override val musicFoldersHint = "Echo 会自动找到其中的歌曲。文件留在原处，不会发送到任何地方"
+    override val addFolder = "添加文件夹"
+    override val removeFolder = "移除"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "播放器外观"
     override val playerStyleHint = "全屏播放器的样子"

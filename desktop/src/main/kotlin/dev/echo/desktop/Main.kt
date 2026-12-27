@@ -20,6 +20,10 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.echo.player.data.Library
+import dev.echo.player.data.LocalTracks
+import dev.echo.player.data.LoudnessLevel
+import dev.echo.player.data.MixesOfAnyTrack
+import dev.echo.player.data.LoudnessMeter
 import dev.echo.player.data.OkHttpDownloader
 import dev.echo.player.data.Wave
 import dev.echo.player.data.YouTube
@@ -180,13 +184,17 @@ private fun start() {
     EchoContextMenu.install()
     YouTube.init(OkHttpDownloader(http))
     val library = Library(File(dataDir(), "library.json"))
-    val wave = Wave(library)
+    val settings = Settings(File(dataDir(), "settings.properties"))
+    val music = LocalMusic(File(dataDir(), "music"), settings.musicFolders).also { LocalMusic.store = it }
+    music.refresh()
+    val mixes = MixesOfAnyTrack(music::track)
+    val wave = Wave(library, mix = mixes)
+    setMixSource(mixes)
     // What the first search, track and wave would otherwise wait for, asked while the window opens.
     Thread({
         YouTube.warmUp()
         if (wave.hasSeeds()) kotlinx.coroutines.runBlocking { runCatching { wave.prepare() } }
     }, "warm-up").apply { isDaemon = true }.start()
-    val settings = Settings(File(dataDir(), "settings.properties"))
     // Light audio on a slow connection, the best on a fast one (see StreamQuality).
     val quality = SoundQuality.stream.apply { mode = settings.audioQuality }
     SoundQuality.mode = quality.mode
@@ -198,8 +206,23 @@ private fun start() {
         userAgent = OkHttpDownloader.USER_AGENT,
         streamQuality = quality,
     )
-    val server = AudioServer(cache)
+    val server = AudioServer(cache, local = music::file)
     val player = Player.create(resolve = server::url)
+    // Loud songs are turned down to match calm ones: YouTube tells how loud a track is along with
+    // its link; what it says nothing of is measured as the track is read for the equalizer.
+    val loudness = dev.echo.player.data.LoudnessStore(File(dataDir(), "loudness.txt"))
+    YouTube.onLoudness = loudness::put
+    player?.onSamples = { id, samples ->
+        if (loudness.of(id) == null) {
+            LoudnessMeter(Levels.RATE).apply { add(samples) }.loudness()?.let { loudness.put(id, it) }
+        }
+    }
+    fun evenOut(on: Boolean) {
+        player?.evenOut = if (on) ({ id -> LoudnessLevel.cutDb(loudness.of(id)) }) else null
+        player?.loudnessChanged()
+    }
+    EvenLoudness.on = settings.evenLoudness
+    evenOut(EvenLoudness.on)
     // A track whose download can't keep up goes on from the light stream, where it was.
     cache.onFellBehind = { id ->
         ErrorLog.add("Slow connection: $id switches to light audio")
@@ -346,7 +369,9 @@ private fun start() {
         LaunchedEffect(player) {
             player?.state?.map { s -> s.current to (1..2).mapNotNull { s.queue.getOrNull(s.index + it) } }
                 ?.distinctUntilChanged()
-                ?.collectLatest { (now, ahead) ->
+                ?.collectLatest { (now, following) ->
+                    // Files on this computer are ready as they are.
+                    val ahead = following.filterNot { LocalTracks.isLocal(it.id) }
                     if (now == null || ahead.isEmpty()) return@collectLatest
                     withContext(Dispatchers.IO) {
                         ahead.forEach { runCatching { YouTube.audioUrl(it.id, quality.current(), whole = true) } }
@@ -385,6 +410,15 @@ private fun start() {
                 player?.crossfadeMs = it * 1000L
             }
         }
+        LaunchedEffect(Unit) { music.folders.drop(1).collect { settings.musicFolders = it } }
+        LaunchedEffect(Unit) {
+            snapshotFlow { EvenLoudness.on }.drop(1).collect {
+                settings.evenLoudness = it
+                evenOut(it)
+            }
+        }
+        // How loud the playing track is came only after it began: its level moves there gently.
+        LaunchedEffect(player) { loudness.changes.drop(1).collect { player?.loudnessChanged() } }
         LaunchedEffect(Unit) {
             snapshotFlow { SoundQuality.mode }.drop(1).collect {
                 settings.audioQuality = it

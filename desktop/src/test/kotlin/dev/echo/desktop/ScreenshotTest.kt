@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.onNodeWithTag
@@ -365,6 +367,73 @@ class ScreenshotTest {
         }
     }
 
+    /** The artist page with everything on it, and the music files of this computer with their folders. */
+    @Test
+    fun fullArtistPageAndFilesOnTheComputer() = runDesktopComposeUiTest(1400, 1000) {
+        val home = java.nio.file.Files.createTempDirectory("echo-shot").toFile()
+        val sample = File(javaClass.getResource("/music/tone.mp3")!!.toURI())
+        sample.copyTo(File(home, "Music/one.mp3"))
+        File(sample.parentFile, "tone-bare.mp3").copyTo(File(home, "Music/Otto Lind - Harbor.mp3"))
+        val music = LocalMusic(File(home, "data"), listOf(File(home, "Music")))
+        kotlinx.coroutines.runBlocking { music.scan() }
+        val mine = (1..7).map { Track("mine$it", "Song number $it", "Mira Vale", 180L + it, null) }
+        mine.reversed().forEach { library.toggleFavorite(it) }
+        val catalog = Catalog { url ->
+            when {
+                "/search/artist" in url -> """{"data":[{"id":1,"name":"Mira Vale","nb_fan":5}]}"""
+                "/albums" in url -> """{"data":[{"id":10,"title":"Lanterns","release_date":"2024-10-18","record_type":"album"}]}"""
+                else -> """{"data":[]}"""
+            }
+        }
+        val mores = ArtistMores(
+            get = { url ->
+                when {
+                    "/related" in url -> """{"data":[{"name":"Otto Lind"},{"name":"Nova Reyes"},{"name":"Paper Harbor"}]}"""
+                    "list=search" in url -> """{"query":{"search":[{"title":"Q7"}]}}"""
+                    "wbgetentities" in url -> """{"entities":{"Q7":{"labels":{"en":{"value":"Mira Vale"}},"sitelinks":{"enwiki":{"title":"Mira Vale"}}}}}"""
+                    else -> """{"query":{"pages":[{"extract":"${"Mira Vale is a singer who exists only in this test. ".repeat(20)}"}]}}"""
+                }
+            },
+            clips = { listOf(Track("c1", "Lanterns", "Mira Vale", 200, null), Track("c2", "Tides", "Mira Vale", 245, null)) },
+        )
+        LocalMusic.store = music
+        try {
+            setContent { App(library, player, Wave(library), catalog = catalog, music = music, mores = mores) }
+            onNodeWithTag("rail-computer").performClick()
+            mainClock.advanceTimeBy(800)
+            onNodeWithText("Harbor").assertExists()
+            shot("36-computer")
+            onNodeWithTag("nav-settings").performClick()
+            mainClock.advanceTimeBy(500)
+            onNodeWithTag("settings-Sound").performClick()
+            mainClock.advanceTimeBy(500)
+            onNodeWithText(S.musicFolders).assertExists()
+            shot("37-settings")
+            onNodeWithTag("rail-favorites").performClick()
+            mainClock.advanceTimeBy(500)
+            onNodeWithText("Song number 1").performMouseInput { rightClick() }
+            mainClock.advanceTimeBy(500)
+            onNodeWithTag("menu-artist").performClick()
+            mainClock.advanceTimeBy(500)
+            waitUntil(timeoutMillis = 30_000) { onAllNodes(hasTestTag("clip")).fetchSemanticsNodes().isNotEmpty() || onAllNodes(hasTestTag("artist")).fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(timeoutMillis = 30_000) { mores.pages.value.values.any { it.aboutAsked && it.clips != null && it.similar != null } }
+            mainClock.advanceTimeBy(500)
+            // After a live test the page may also hold popular songs found online, which push the listener's own below the edge.
+            waitUntil(timeoutMillis = 30_000) { runCatching { onNodeWithTag("artist").performScrollToKey("yours") }.isSuccess }
+            mainClock.advanceTimeBy(500)
+            onNodeWithText("Song number 5").assertExists()
+            onNodeWithText("Song number 6").assertDoesNotExist()
+            shot("38-artist-top")
+            onNodeWithTag("artist").performScrollToKey("about")
+            mainClock.advanceTimeBy(800)
+            onNodeWithTag("artist-about").assertExists()
+            shot("39-artist-bottom")
+        } finally {
+            LocalMusic.store = null
+            home.deleteRecursively()
+        }
+    }
+
     /** The month from the profile, an artist from the month, and "back" the same way out. */
     @Test
     fun recapAndArtist() = runDesktopComposeUiTest(1400, 960) {
@@ -379,7 +448,8 @@ class ScreenshotTest {
                 else -> """{"data":[]}"""
             }
         }
-        setContent { App(library, player, Wave(library), catalog = catalog) }
+        val mores = ArtistMores(get = { error("offline") }, clips = { emptyList() })
+        setContent { App(library, player, Wave(library), catalog = catalog, mores = mores) }
         onNodeWithTag("nav-profile").performClick()
         mainClock.advanceTimeBy(500)
         shot("33-profile")

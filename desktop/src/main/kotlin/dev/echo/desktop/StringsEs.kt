@@ -269,6 +269,24 @@ object EsStrings : Strings() {
     override val importOpen = "Abrir"
     override val importClose = "Listo"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Volumen uniforme"
+    override val evenLoudnessHint = "Las canciones fuertes bajan al nivel de las tranquilas, sin saltos bruscos"
+    override val showMore = "Más"
+    override val showLess = "Menos"
+    override val artistYours = "Lo tuyo en Echo"
+    override val artistSimilar = "Artistas similares"
+    override val artistClips = "Videoclips"
+    override val artistClipsHint = "Se abren en YouTube"
+    override val artistAbout = "Acerca de"
+    override val deviceMusic = "En este ordenador"
+    override val deviceMusicNone = "Pon música en tu carpeta Música o elige otra en los ajustes"
+    override val deviceMusicSearching = "Buscando música…"
+    override val musicFolders = "Carpetas de música"
+    override val musicFoldersHint = "Echo encuentra las canciones por sí solo. Los archivos se quedan en su sitio y no se envían a ninguna parte"
+    override val addFolder = "Añadir carpeta"
+    override val removeFolder = "Quitar"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Aspecto del reproductor"
     override val playerStyleHint = "Cómo se ve el reproductor a pantalla completa"

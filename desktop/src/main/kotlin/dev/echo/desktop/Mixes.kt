@@ -395,11 +395,17 @@ class MixStore(
 }
 
 private var sharedStore: MixStore? = null
+/** Where the discoveries come from: replaced at start with one that also knows files on this computer. */
+private var mixSource: (String) -> List<Track> = YouTube::mix
+
+fun setMixSource(source: (String) -> List<Track>) {
+    mixSource = source
+}
 
 /** The one store of the app's library, shared by the row and the opened mix. */
 private fun mixStore(library: Library): MixStore =
     sharedStore?.takeIf { it.library === library }
-        ?: MixStore(File(dataDir(), "mixes.json"), library).also { sharedStore = it }
+        ?: MixStore(File(dataDir(), "mixes.json"), library, fetch = { mixSource(it) }).also { sharedStore = it }
 
 // ---------------------------------------------------------------------------------------------
 // The row and the opened mix

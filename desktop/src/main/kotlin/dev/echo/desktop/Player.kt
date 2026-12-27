@@ -106,6 +106,9 @@ class Player private constructor(
     /** Stops the music by itself after a while or at the end of the track. */
     val sleep = SleepTimer(scope, quiet = ::fadeOutAndPause)
 
+    /** Told of every track turned into samples (see [samples]), so its loudness can be measured in passing. */
+    @Volatile var onSamples: ((id: String, samples: ShortArray) -> Unit)? = null
+
     /** Listened to: how much of [Track] sounded before playback left it (pauses and jumps not counted). */
     var onHeard: ((track: Track, ms: Long) -> Unit)? = null
     /** What sounded of the track playing now, and where the last report left off. */
@@ -118,8 +121,17 @@ class Player private constructor(
     @Volatile private var pending: Pending? = null
     /** The fade under way: the last track going quiet as the next one comes up. */
     @Volatile private var fade: Fade? = null
-    /** Each player's own gain, for fading (see [CrossfadeCurve]); none while crossfade is off. */
+    /** Each player's own gain, for fading (see [CrossfadeCurve]) and for even loudness; none while both are off. */
     private val equalizers = HashMap<MediaPlayer, Equalizer>()
+    /** How much each player's track is turned down to be as loud as the others, in dB; a fade comes on top. */
+    private val trackDb = HashMap<MediaPlayer, Float>()
+    private var levelling: Job? = null
+
+    /**
+     * How much to turn a track down so all sound equally loud, in dB (see LoudnessLevel); null:
+     * tracks play as they are. [loudnessChanged] applies a change to the track already playing.
+     */
+    @Volatile var evenOut: ((id: String) -> Float)? = null
     /** Players whose track began with their gain in place: only those can fade out without a click. */
     private val fadeable = HashSet<MediaPlayer>()
     /** Counts the tracks started, so a crossfade is tried once per track, not on every tick. */
@@ -405,7 +417,7 @@ class Player private constructor(
             native {
                 if (isActive) {
                     val mp = player
-                    gainFor(mp, crossfadeMs > 0, 0f)
+                    gainFor(mp, track.id, 0f)
                     mp.media().play(url, ":http-user-agent=${OkHttpDownloader.USER_AGENT}", ":no-video", caching(url))
                 }
             }
@@ -436,7 +448,7 @@ class Player private constructor(
         if (!wasPaused) _state.update { it.copy(loading = true) }
         native {
             val mp = player
-            gainFor(mp, crossfadeMs > 0, 0f)
+            gainFor(mp, id, 0f)
             val options = mutableListOf(":http-user-agent=${OkHttpDownloader.USER_AGENT}", ":no-video", caching(url))
             if (at > 0) options += ":start-time=${at / 1000.0}"
             if (wasPaused) options += ":start-paused"
@@ -467,18 +479,61 @@ class Player private constructor(
     )
 
     /**
-     * Before [mp] opens a track: gives it its own gain, at [db], when it may fade, or takes the
-     * gain away when it won't (then its sound path is exactly VLC's own). Call inside [native].
+     * Before [mp] opens the track [id]: gives it its own gain, with the fade's part at [fadeDb],
+     * when it may fade or is evened out, or takes the gain away otherwise (then its sound path is
+     * exactly VLC's own). Call inside [native].
      */
-    private fun gainFor(mp: MediaPlayer, on: Boolean, db: Float) {
-        if (on) {
+    private fun gainFor(mp: MediaPlayer, id: String, fadeDb: Float) {
+        val even = evenOut
+        trackDb[mp] = even?.invoke(id) ?: 0f
+        if (crossfadeMs > 0 || even != null) {
             val eq = equalizers.getOrPut(mp) { factory.equalizer().newEqualizer() }
-            eq.setPreamp(db)
+            eq.setPreamp(CrossfadeCurve.preamp((trackDb[mp] ?: 0f) + fadeDb))
             if (mp.audio().equalizer() !== eq) mp.audio().setEqualizer(eq)
             fadeable += mp
         } else {
             if (equalizers.remove(mp) != null) mp.audio().setEqualizer(null)
             fadeable -= mp
+        }
+    }
+
+    /** Sets [mp]'s gain: its track's own and [fadeDb] of a fade. Call inside [native]. */
+    private fun setGain(mp: MediaPlayer, fadeDb: Float) {
+        equalizers[mp]?.setPreamp(CrossfadeCurve.preamp((trackDb[mp] ?: 0f) + fadeDb))
+    }
+
+    /**
+     * How loud the playing track is became known, or evening out was switched: its level moves
+     * there within a second rather than jumps. During a fade the fade takes the new level along.
+     */
+    fun loudnessChanged() {
+        val id = _state.value.current?.id ?: return
+        val even = evenOut
+        val target = even?.invoke(id) ?: 0f
+        native {
+            val mp = player
+            val from = trackDb[mp] ?: 0f
+            if (from == target) return@native
+            if (mp !in equalizers) {
+                // Playing without a gain so far (evening out was off): it gets one now, at full level.
+                val eq = factory.equalizer().newEqualizer()
+                eq.setPreamp(CrossfadeCurve.preamp(from))
+                equalizers[mp] = eq
+                mp.audio().setEqualizer(eq)
+            }
+            levelling?.cancel()
+            levelling = scope.launch {
+                val steps = (LEVELLING_MS / FADE_TICK_MS).toInt()
+                for (i in 1..steps) {
+                    native {
+                        // Another track meanwhile: it began at its own level.
+                        if (!isActive || player !== mp || _state.value.current?.id != id) return@launch
+                        trackDb[mp] = from + (target - from) * i / steps
+                        if (fade == null) setGain(mp, 0f)
+                    }
+                    delay(FADE_TICK_MS)
+                }
+            }
         }
     }
 
@@ -538,7 +593,7 @@ class Player private constructor(
                 // The level and silence it starts at are its own until it plays: give it ours.
                 mp.audio().setVolume(s.volume)
                 if (muted) mp.audio().setMute(true)
-                gainFor(mp, true, CrossfadeCurve.FLOOR_DB)
+                gainFor(mp, track.id, CrossfadeCurve.FLOOR_DB)
                 pending = Pending(mp, from.id, track, fadeMs)
                 mp.media().play(url, ":http-user-agent=${OkHttpDownloader.USER_AGENT}", ":no-video", caching(url), ":start-paused")
                 true
@@ -599,8 +654,8 @@ class Player private constructor(
                 val (outGain, inGain) = CrossfadeCurve.gains(progress)
                 native {
                     if (fade !== f) return@native // cut short meanwhile: leave the levels it set
-                    equalizers[f.out]?.setPreamp(CrossfadeCurve.preampDb(outGain))
-                    equalizers[f.into]?.setPreamp(CrossfadeCurve.preampDb(inGain))
+                    setGain(f.out, CrossfadeCurve.gainDb(outGain))
+                    setGain(f.into, CrossfadeCurve.gainDb(inGain))
                 }
                 delay(FADE_TICK_MS)
             }
@@ -616,8 +671,8 @@ class Player private constructor(
         f.job?.cancel()
         native {
             f.out.controls().stop()
-            equalizers[f.out]?.setPreamp(0f)
-            equalizers[f.into]?.setPreamp(0f)
+            setGain(f.out, 0f)
+            setGain(f.into, 0f)
         }
     }
 
@@ -904,7 +959,7 @@ class Player private constructor(
             }
             // The length a track says it has can be wrong (or unknown): the file says for sure.
             if (wav.length() > MAX_LEVELS_MS / 1000 * Levels.RATE * 2 + 4096) return null
-            return Levels.readWav(wav)
+            return Levels.readWav(wav).also { onSamples?.invoke(trackId, it) }
         } catch (e: Exception) {
             return null
         } finally {
@@ -944,6 +999,8 @@ class Player private constructor(
         const val MIN_TAIL_MS = 300L
         /** How often the levels move during a fade. */
         const val FADE_TICK_MS = 40L
+        /** A track's level moves to a new one in this long (see [loudnessChanged]). */
+        const val LEVELLING_MS = 800L
         /** The sleep timer takes this long to go quiet. */
         const val SLEEP_FADE_MS = 6_000L
         const val SLEEP_OPEN_WAIT_MS = 20_000L
@@ -952,12 +1009,12 @@ class Player private constructor(
         /** Reports of the time further apart than this are a jump, not listening. */
         const val HEARD_STEP_MS = 3_000L
 
-        /** Null when libVLC was not found on this computer. [muted] is for tests. */
-        fun create(muted: Boolean = false, resolve: (String) -> String = { YouTube.audioUrl(it, whole = true) }): Player? {
+        /** Null when libVLC was not found on this computer. [muted] and [vlcOptions] are for tests. */
+        fun create(muted: Boolean = false, vlcOptions: List<String> = emptyList(), resolve: (String) -> String = { YouTube.audioUrl(it, whole = true) }): Player? {
             BundledVlc.prefer()
             if (!NativeDiscovery().discover()) return null
             BundledVlc.refreshPluginList { args -> MediaPlayerFactory(*args).let { f -> AutoCloseable { f.release() } } }
-            return Player(MediaPlayerFactory("--quiet", "--no-video"), muted, resolve)
+            return Player(MediaPlayerFactory("--quiet", "--no-video", *vlcOptions.toTypedArray()), muted, resolve)
         }
     }
 }

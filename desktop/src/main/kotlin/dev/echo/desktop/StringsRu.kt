@@ -275,6 +275,24 @@ object RuStrings : Strings() {
     override val importOpen = "Открыть"
     override val importClose = "Готово"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Одинаковая громкость"
+    override val evenLoudnessHint = "Громкие песни приглушаются до уровня спокойных, без резких скачков"
+    override val showMore = "Ещё"
+    override val showLess = "Свернуть"
+    override val artistYours = "У тебя в Echo"
+    override val artistSimilar = "Похожие исполнители"
+    override val artistClips = "Клипы"
+    override val artistClipsHint = "Открываются на YouTube"
+    override val artistAbout = "Об исполнителе"
+    override val deviceMusic = "На компьютере"
+    override val deviceMusicNone = "Положи музыку в папку «Музыка» или выбери свою папку в настройках"
+    override val deviceMusicSearching = "Ищу музыку…"
+    override val musicFolders = "Папки с музыкой"
+    override val musicFoldersHint = "Echo сам находит в них песни. Файлы остаются на месте и никуда не отправляются"
+    override val addFolder = "Добавить папку"
+    override val removeFolder = "Убрать"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Вид плеера"
     override val playerStyleHint = "Как выглядит плеер на весь экран"

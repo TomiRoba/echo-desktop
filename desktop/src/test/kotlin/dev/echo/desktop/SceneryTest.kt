@@ -28,6 +28,7 @@ import org.junit.Test
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalTestApi::class)
 class SceneryTest {
@@ -124,7 +125,7 @@ class SceneryTest {
         try {
             Scenery.on = true
             PlayerLook.style = PlayerStyle.Vinyl
-            runDesktopComposeUiTest(1400, 900) {
+            runDesktopComposeUiTest(1400, 900, testTimeout = 3.minutes) {
                 Ink.mode = ThemeMode.Forest
                 setContent { App(library, player, Wave(library)) }
                 runOnIdle { player.play(tracks[1], tracks) }

@@ -270,6 +270,24 @@ object EnStrings : Strings() {
     override val importOpen = "Open"
     override val importClose = "Done"
     // endregion import
+    // region loudness, device music, fuller artist page
+    override val evenLoudness = "Even loudness"
+    override val evenLoudnessHint = "Loud songs are turned down to match calm ones, with no sudden jumps"
+    override val showMore = "More"
+    override val showLess = "Less"
+    override val artistYours = "Yours in Echo"
+    override val artistSimilar = "Similar artists"
+    override val artistClips = "Music videos"
+    override val artistClipsHint = "They open on YouTube"
+    override val artistAbout = "About"
+    override val deviceMusic = "On this computer"
+    override val deviceMusicNone = "Put music in your Music folder, or choose another folder in settings"
+    override val deviceMusicSearching = "Looking for music…"
+    override val musicFolders = "Music folders"
+    override val musicFoldersHint = "Echo finds the songs in them by itself. The files stay where they are and are not sent anywhere"
+    override val addFolder = "Add folder"
+    override val removeFolder = "Remove"
+    // endregion loudness
     // region player looks, sleep timer, artists, month
     override val playerStyle = "Player look"
     override val playerStyleHint = "How the full-screen player looks"
