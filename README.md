@@ -1,40 +1,55 @@
 <div align="center">
 
-<img src="desktop/src/main/resources/icon.png" alt="Echo" width="96" />
+<img src="desktop/src/main/resources/icon.png" alt="Echo" width="112" />
 
 # Echo
 
 English | [Русский](README.ru.md)
 
-**A black-and-white music player for Windows: YouTube search, My wave, mixes, lyrics, and an Island on top of all windows.**
+**An open source music player for Windows.**<br>
+Search all of YouTube Music, press My wave and let it play.<br>Nine themes, a spinning record and lyrics that light up word by word.
+
+<a href="https://github.com/TomiRoba/echo-desktop/releases/latest"><img alt="Download Echo for Windows" height="56" src="docs/buttons/windows.svg"></a>
+<a href="https://github.com/TomiRoba/echo-player/releases/latest"><img alt="Get Echo for Android" height="56" src="docs/buttons/android.svg"></a>
+<a href="https://www.youtube.com/watch?v=cdc_V56UAKE"><img alt="Watch Echo on YouTube" height="56" src="docs/buttons/youtube.svg"></a>
+<a href="https://t.me/TomiRoba"><img alt="Write on Telegram" height="56" src="docs/buttons/telegram.svg"></a>
 
 [![Release](https://img.shields.io/github/v/release/TomiRoba/echo-desktop?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=release)](https://github.com/TomiRoba/echo-desktop/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/TomiRoba/echo-desktop/total?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=downloads)](https://github.com/TomiRoba/echo-desktop/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%C2%B7%2011-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=windows&logoColor=white)](https://github.com/TomiRoba/echo-desktop/releases/latest)
 [![Android](https://img.shields.io/badge/Android-echo--player-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=android&logoColor=white)](https://github.com/TomiRoba/echo-player)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20Desktop-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=kotlin&logoColor=white)](#how-it-works)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20Desktop-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=kotlin&logoColor=white)](#-how-it-works)
 [![License](https://img.shields.io/github/license/TomiRoba/echo-desktop?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=license)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-%40TomiRoba-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=telegram&logoColor=white)](https://t.me/TomiRoba)
 
-[Download](#download) • [How it looks](#how-it-looks) • [Features](#features) • [How it works](#how-it-works) • [For developers](#for-developers)
-
-[![Watch the Echo film on YouTube](docs/film.jpg)](https://www.youtube.com/watch?v=cdc_V56UAKE)
-
-**[Watch the film on YouTube](https://www.youtube.com/watch?v=cdc_V56UAKE)** (1:30) • [Short version](https://www.youtube.com/shorts/bb-odw6B-go) • [Echo for Android](https://www.youtube.com/watch?v=B_-e1d5Qdac) • [Channel](https://www.youtube.com/@GetEchoPlayer)
-
-</div>
+[Features](#-features) • [Download](#️-download) • [Film](#-film) • [How it works](#-how-it-works) • [For developers](#️-for-developers)
 
 ---
 
-No ads, and an account is optional. The Android version lives in a separate repository, [echo-player](https://github.com/TomiRoba/echo-player).
+![One Echo window in five themes: Ocean, Forest, Dark, Night and Sakura](docs/hero.png)
+![The Island, an artist page, the queue, month in review and search](docs/cards.png)
 
-## Download
+</div>
 
-**[Echo for Windows, latest version](https://github.com/TomiRoba/echo-desktop/releases/latest)**: download `Echo-….exe` and run it. There is nothing else to install: Java and VLC (which plays the sound) are already inside. If Windows says "Windows protected your PC" (the installer has no paid signature), click "More info" → "Run anyway".
+## ✨ Features
 
-Updates install over the old version: the installer closes a running Echo by itself, and your library, account and settings stay. If something breaks, just install it again. If Echo closes on startup, the reason is written to `%APPDATA%\Echo\crash.log` (you can attach it through "Report a problem").
+- 🌊 **My wave**: an endless stream that learns from what you play to the end and what you skip.
+- 🎚️ **Daily mixes**: up to five, from your favorite artists and new music like theirs.
+- 💿 **A vinyl player**: the record spins with a picture of its own for every theme.
+- 🎤 **Synced lyrics**: the words light up one by one, for sped up and slowed versions too.
+- 🏝️ **The Island**: a mini player on top of all windows, or one on the taskbar.
+- 🎨 **Nine themes**, seven of them with a living background, and an app icon for each.
+- 📥 **Playlist import** by link from Spotify and Yandex Music.
+- 🔀 Crossfade, a sleep timer, hotkeys and media keys.
+- 💬 Your song in the Discord status.
+- 📊 **Month in review**: hours, artists and songs, counted on your computer.
+- 🔄 Favorites and playlists in sync with [Android](https://github.com/TomiRoba/echo-player), if you sign in.
+- 🌍 13 languages.
+- ✋ No ads, and no account needed.
+- 📖 Free and open source.
 
-## How it looks
+<details>
+<summary><b>Every feature in detail</b></summary>
 
 Like the Android version: a black-and-white palette, covers in shades of gray, glass on the player and the queue, and Apple-like spring animations. The window opens at almost full screen, with sections on the left and the player at the bottom. Click the cover to open the full-screen player (to close it, use the arrow, press Esc or drag it down).
 
@@ -43,8 +58,6 @@ Keys: Space pauses, Ctrl+→/Ctrl+← go to the next and previous track, Ctrl+�
 The close button doesn't quit Echo but hides it in the tray: the music keeps playing and the media keys work. The tray icon menu has pause, next track and "Quit". Launching the shortcut again simply opens the Echo that is already running. The icon is the same as on Android and is drawn by `java tools/IconGen.java`.
 
 The three bars on the current track move only while music is playing. On the "My wave" card, the Echo sign is a dot with arcs spreading from it. When music starts, the dot falls together with the arcs and an equalizer rises in its place; on pause they rise back. Bass is in the middle, treble toward the edges. The equalizer follows the real sound of the track: Echo analyzes the downloaded track by frequency in advance (a silent second VLC, a couple of seconds), so the bars hit the beat.
-
-## Features
 
 - Search: YouTube Music first, and regular YouTube if it is not available in your region. Clicking a track plays it, and the rest of the results become the queue.
 - Player at the bottom of the window: pause, next/previous, seek, shuffle (⇄), repeat the queue or the track (↻). Playlists, favorites and mixes loop by default, and the repeat mode you choose is remembered.
@@ -82,7 +95,25 @@ The three bars on the current track move only while music is playing. On the "My
 
 The library is stored in `%APPDATA%\Echo\library.json`, the account sign-in in `account.json` and recent queries in `search-history.txt` in the same folder, and the cache in `%APPDATA%\Echo\cache\audio`.
 
-## How it works
+</details>
+
+## ⬇️ Download
+
+**[Echo for Windows, latest version](https://github.com/TomiRoba/echo-desktop/releases/latest)**: download `Echo-….exe` and run it. There is nothing else to install: Java and VLC (which plays the sound) are already inside. If Windows says "Windows protected your PC" (the installer has no paid signature), click "More info" → "Run anyway".
+
+Updates install over the old version: the installer closes a running Echo by itself, and your library, account and settings stay. If something breaks, just install it again. If Echo closes on startup, the reason is written to `%APPDATA%\Echo\crash.log` (you can attach it through "Report a problem").
+
+## 🎬 Film
+
+<div align="center">
+
+[![Watch the Echo film on YouTube](docs/film.jpg)](https://www.youtube.com/watch?v=cdc_V56UAKE)
+
+**[Watch the film on YouTube](https://www.youtube.com/watch?v=cdc_V56UAKE)** (1:30) • [Short version](https://www.youtube.com/shorts/bb-odw6B-go) • [Echo for Android](https://www.youtube.com/watch?v=B_-e1d5Qdac) • [Channel](https://www.youtube.com/@GetEchoPlayer)
+
+</div>
+
+## 🧩 How it works
 
 <details>
 <summary>Under the hood: sound, search, code files</summary>
@@ -115,7 +146,7 @@ desktop/src/main/kotlin/dev/echo/desktop/
 
 </details>
 
-## For developers
+## 🛠️ For developers
 
 <details>
 <summary>Build from source</summary>
@@ -131,3 +162,7 @@ You need JDK 21 and VLC 3 (64-bit), for example `winget install VideoLAN.VLC`.
 The build takes VLC from the installed copy (`VLC_HOME` or `C:\Program Files\VideoLAN\VLC`) and puts all of it into the installer; its license is in `app\resources\vlc\COPYING.txt`. The tests click through the window, check the queue and the cache without a network, and check search, playback and the wave on live YouTube. `ScreenshotTest` saves screenshots of the screens to `desktop/build/screenshots`.
 
 </details>
+
+## 💼 License
+
+[GPL-3.0](LICENSE). Search is powered by [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), which is distributed under GPL-3.0. The songs and artists in the pictures are invented.

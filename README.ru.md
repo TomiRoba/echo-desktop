@@ -1,44 +1,57 @@
 <div align="center">
 
-<img src="desktop/src/main/resources/icon.png" alt="Echo" width="96" />
+<img src="desktop/src/main/resources/icon.png" alt="Echo" width="112" />
 
 # Echo
 
 [English](README.md) | Русский
 
-**Чёрно-белый музыкальный плеер для Windows: поиск по YouTube, «Моя волна», миксы, тексты песен и «Остров» поверх всех окон.**
+**Музыкальный плеер для Windows с открытым кодом.**<br>
+Ищи по всему YouTube Music или просто включи «Мою волну».<br>Девять тем, пластинка, которая крутится, и текст, который загорается слово за словом.
+
+<a href="https://github.com/TomiRoba/echo-desktop/releases/latest"><img alt="Скачать Echo для Windows" height="56" src="docs/buttons/windows-ru.svg"></a>
+<a href="https://github.com/TomiRoba/echo-player/releases/latest"><img alt="Echo для Android" height="56" src="docs/buttons/android-ru.svg"></a>
+<a href="https://www.youtube.com/watch?v=cdc_V56UAKE"><img alt="Echo на YouTube" height="56" src="docs/buttons/youtube-ru.svg"></a>
+<a href="https://t.me/TomiRoba"><img alt="Написать в Telegram" height="56" src="docs/buttons/telegram-ru.svg"></a>
 
 [![Release](https://img.shields.io/github/v/release/TomiRoba/echo-desktop?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=release)](https://github.com/TomiRoba/echo-desktop/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/TomiRoba/echo-desktop/total?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=downloads)](https://github.com/TomiRoba/echo-desktop/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%C2%B7%2011-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=windows&logoColor=white)](https://github.com/TomiRoba/echo-desktop/releases/latest)
 [![Android](https://img.shields.io/badge/Android-echo--player-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=android&logoColor=white)](https://github.com/TomiRoba/echo-player)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20Desktop-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=kotlin&logoColor=white)](#как-устроено)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20Desktop-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=kotlin&logoColor=white)](#-как-устроено)
 [![License](https://img.shields.io/github/license/TomiRoba/echo-desktop?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=license)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-%40TomiRoba-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=telegram&logoColor=white)](https://t.me/TomiRoba)
 
-[Скачать](#скачать) • [Как выглядит](#как-выглядит) • [Что умеет](#что-умеет) • [Как устроено](#как-устроено) • [Для разработчиков](#для-разработчиков)
-
-[![Ролик об Echo на YouTube](docs/film.jpg)](https://www.youtube.com/watch?v=cdc_V56UAKE)
-
-**[Смотреть ролик на YouTube](https://www.youtube.com/watch?v=cdc_V56UAKE)** (1:30) • [Короткая версия](https://www.youtube.com/shorts/bb-odw6B-go) • [Echo для Android](https://www.youtube.com/watch?v=B_-e1d5Qdac) • [Канал](https://www.youtube.com/@GetEchoPlayer)
-
-</div>
+[Что умеет](#-что-умеет) • [Скачать](#️-скачать) • [Ролик](#-ролик) • [Как устроено](#-как-устроено) • [Для разработчиков](#️-для-разработчиков)
 
 ---
 
-Без рекламы, аккаунт — по желанию. Версия для Android живёт в отдельном репозитории [echo-player](https://github.com/TomiRoba/echo-player).
+![Одно окно Echo в пяти темах: Океан, Лес, Тёмная, Ночь и Сакура](docs/hero.png)
+![Остров, страница исполнителя, очередь, итоги месяца и поиск](docs/cards.png)
 
-## Скачать
+</div>
 
-**[Echo для Windows — последняя версия](https://github.com/TomiRoba/echo-desktop/releases/latest)**: скачай `Echo-….exe` и запусти — больше ничего ставить не нужно: Java и VLC (через него идёт звук) уже внутри. Если Windows скажет «Система Windows защитила ваш компьютер» (у установщика нет платной подписи): «Подробнее» → «Выполнить в любом случае».
+## ✨ Что умеет
 
-Обновление ставится поверх старой версии: запущенную Echo установщик закроет сам, библиотека, аккаунт и настройки остаются. Если что-то сломалось — просто установи ещё раз; если Echo закрывается при запуске, причина записана в `%APPDATA%\Echo\crash.log` (её удобно приложить через «Сообщить о проблеме»).
+- 🌊 **Моя волна**: бесконечный поток, который учится на том, что ты дослушиваешь и пропускаешь.
+- 🎚️ **Миксы дня**: до пяти, из любимых исполнителей и новой похожей музыки.
+- 💿 **Виниловый плеер**: пластинка крутится, и у каждой темы на ней своя картинка.
+- 🎤 **Текст в такт песне**: слова загораются по одному, в том числе в версиях speed up и slowed.
+- 🏝️ **Остров**: мини-плеер поверх всех окон, или мини-плеер на панели задач.
+- 🎨 **Девять тем**, у семи живой фон, и у каждой своя иконка приложения.
+- 📥 **Импорт плейлистов** по ссылке из Spotify и Яндекс Музыки.
+- 🔀 Плавный переход, таймер сна, горячие клавиши и медиаклавиши.
+- 💬 Песня в статусе Discord.
+- 📊 **Итоги месяца**: часы, исполнители и песни, считаются на твоём компьютере.
+- 🔄 Избранное и плейлисты общие с [Android](https://github.com/TomiRoba/echo-player), если войти в аккаунт.
+- 🌍 13 языков.
+- ✋ Без рекламы и без обязательного аккаунта.
+- 📖 Бесплатно, с открытым кодом.
 
-## Как выглядит
+<details>
+<summary><b>Все функции подробно</b></summary>
 
 Как Android-версия: чёрно-белая палитра, обложки в оттенках серого, стекло на плеере и очереди, пружинные анимации в духе Apple. Окно открывается почти во весь экран, слева — разделы, внизу — плеер; клик по обложке разворачивает полноэкранный плеер (свернуть — стрелкой, Esc или потянув вниз). Клавиши: пробел — пауза, Ctrl+→/Ctrl+← — следующий и предыдущий трек, Ctrl+↑/Ctrl+↓ — громкость (её же меняет колесо мыши над регулятором; уровень запоминается), Esc — свернуть плеер или очередь. Пока печатаешь в поиске, клавиши принадлежат тексту и музыку не трогают. Пока тянешь полоску времени, фон размывается и посередине крупно видно, на какую секунду попадёшь. Крестик не выключает Echo, а сворачивает в трей: музыка играет дальше, медиаклавиши работают; в меню значка — пауза, следующий трек и «Выйти». Повторный запуск ярлыка просто открывает уже запущенную Echo. Иконка — та же, что на Android; её рисует `java tools/IconGen.java`. Три полоски у играющего трека двигаются, только пока звучит музыка. На карточке «Моей волны» знак Echo — точка, от которой расходятся дуги; когда начинается музыка, точка вместе с дугами падает, а на её месте поднимается эквалайзер; на паузе они поднимаются обратно: бас посередине, верха к краям. Он двигается по настоящему звуку трека — Echo заранее разбирает скачанный трек по частотам (беззвучный второй VLC, пара секунд), так что столбики попадают в бит.
-
-## Что умеет
 
 - Поиск: сначала YouTube Music, а если он недоступен в регионе — обычный YouTube. Клик по треку играет его, а остальная выдача становится очередью.
 - Плеер внизу окна: пауза, следующий/предыдущий, перемотка, перемешивание (⇄), повтор очереди или трека (↻). Плейлисты, избранное и миксы по умолчанию играют по кругу; выбранный режим повтора запоминается.
@@ -76,7 +89,25 @@
 
 Библиотека хранится в `%APPDATA%\Echo\library.json`, вход в аккаунт — в `account.json`, недавние запросы — в `search-history.txt` там же, кэш — в `%APPDATA%\Echo\cache\audio`.
 
-## Как устроено
+</details>
+
+## ⬇️ Скачать
+
+**[Echo для Windows — последняя версия](https://github.com/TomiRoba/echo-desktop/releases/latest)**: скачай `Echo-….exe` и запусти — больше ничего ставить не нужно: Java и VLC (через него идёт звук) уже внутри. Если Windows скажет «Система Windows защитила ваш компьютер» (у установщика нет платной подписи): «Подробнее» → «Выполнить в любом случае».
+
+Обновление ставится поверх старой версии: запущенную Echo установщик закроет сам, библиотека, аккаунт и настройки остаются. Если что-то сломалось — просто установи ещё раз; если Echo закрывается при запуске, причина записана в `%APPDATA%\Echo\crash.log` (её удобно приложить через «Сообщить о проблеме»).
+
+## 🎬 Ролик
+
+<div align="center">
+
+[![Ролик об Echo на YouTube](docs/film.jpg)](https://www.youtube.com/watch?v=cdc_V56UAKE)
+
+**[Смотреть ролик на YouTube](https://www.youtube.com/watch?v=cdc_V56UAKE)** (1:30) • [Короткая версия](https://www.youtube.com/shorts/bb-odw6B-go) • [Echo для Android](https://www.youtube.com/watch?v=B_-e1d5Qdac) • [Канал](https://www.youtube.com/@GetEchoPlayer)
+
+</div>
+
+## 🧩 Как устроено
 
 <details>
 <summary>Устройство изнутри: звук, поиск, файлы кода</summary>
@@ -109,7 +140,7 @@ desktop/src/main/kotlin/dev/echo/desktop/
 
 </details>
 
-## Для разработчиков
+## 🛠️ Для разработчиков
 
 <details>
 <summary>Собрать из исходников</summary>
@@ -125,3 +156,7 @@ desktop/src/main/kotlin/dev/echo/desktop/
 VLC берётся при сборке из установленного (`VLC_HOME` или `C:\Program Files\VideoLAN\VLC`) и кладётся в установщик целиком; его лицензия — в `app\resources\vlc\COPYING.txt`. Тесты прокликивают окно, проверяют очередь и кэш без сети и на живом YouTube — поиск, воспроизведение и волну; `ScreenshotTest` сохраняет снимки экранов в `desktop/build/screenshots`.
 
 </details>
+
+## 💼 Лицензия
+
+[GPL-3.0](LICENSE). Поиск работает на [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), он распространяется по GPL-3.0. Песни и исполнители на картинках вымышленные.
