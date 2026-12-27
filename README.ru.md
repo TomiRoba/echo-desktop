@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="desktop/src/main/resources/icon.png" alt="Echo" width="112" />
+<img src="docs/logo.png" alt="Echo" width="128" />
 
 # Echo
 
@@ -14,15 +14,11 @@
 <a href="https://www.youtube.com/watch?v=cdc_V56UAKE"><img alt="Echo на YouTube" height="56" src="docs/buttons/youtube-ru.svg"></a>
 <a href="https://t.me/TomiRoba"><img alt="Написать в Telegram" height="56" src="docs/buttons/telegram-ru.svg"></a>
 
-[![Release](https://img.shields.io/github/v/release/TomiRoba/echo-desktop?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=release)](https://github.com/TomiRoba/echo-desktop/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/TomiRoba/echo-desktop/total?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=downloads)](https://github.com/TomiRoba/echo-desktop/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%C2%B7%2011-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=windows&logoColor=white)](https://github.com/TomiRoba/echo-desktop/releases/latest)
-[![Android](https://img.shields.io/badge/Android-echo--player-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=android&logoColor=white)](https://github.com/TomiRoba/echo-player)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20Desktop-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=kotlin&logoColor=white)](#-как-устроено)
-[![License](https://img.shields.io/github/license/TomiRoba/echo-desktop?style=flat-square&labelColor=0b0b0b&color=f2f2f2&label=license)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-%40TomiRoba-f2f2f2?style=flat-square&labelColor=0b0b0b&logo=telegram&logoColor=white)](https://t.me/TomiRoba)
-
-[Что умеет](#-что-умеет) • [Скачать](#️-скачать) • [Ролик](#-ролик) • [Как устроено](#-как-устроено) • [Для разработчиков](#️-для-разработчиков)
+[![Release](https://img.shields.io/github/v/release/TomiRoba/echo-desktop?style=flat&labelColor=1c1c1f&color=6cc3ff&label=release&logo=github&logoColor=6cc3ff)](https://github.com/TomiRoba/echo-desktop/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/TomiRoba/echo-desktop/total?style=flat&labelColor=1c1c1f&color=5cf2b0&label=downloads&logo=icloud&logoColor=5cf2b0)](https://github.com/TomiRoba/echo-desktop/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%C2%B7%2011-8ad46a?style=flat&labelColor=1c1c1f&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iIzhhZDQ2YSIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B)](https://github.com/TomiRoba/echo-desktop/releases/latest)
+[![Kotlin](https://img.shields.io/badge/kotlin-Compose%20Desktop-afc0ff?style=flat&labelColor=1c1c1f&logo=kotlin&logoColor=afc0ff)](#-как-устроено)
+[![License](https://img.shields.io/github/license/TomiRoba/echo-desktop?style=flat&labelColor=1c1c1f&color=f3a3bc&label=license&logo=gnu&logoColor=f3a3bc)](LICENSE)
 
 ---
 
