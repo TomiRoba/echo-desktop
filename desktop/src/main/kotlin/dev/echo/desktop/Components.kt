@@ -1,6 +1,11 @@
 package dev.echo.desktop
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -59,7 +64,7 @@ val PageMaxWidth = 1100.dp
 
 /** A cover in black and white on a quiet surface (the surface shows while it loads). */
 @Composable
-fun Artwork(url: String?, size: Dp, modifier: Modifier = Modifier, corner: Dp = 8.dp) {
+fun Artwork(url: String?, size: Dp, modifier: Modifier = Modifier, corner: Dp = 8.dp, onReady: () -> Unit = {}) {
     // A cover that didn't load is asked for again, a few times: one dropped connection must not
     // leave a grey square for good.
     var attempt by remember(url) { mutableIntStateOf(0) }
@@ -77,6 +82,7 @@ fun Artwork(url: String?, size: Dp, modifier: Modifier = Modifier, corner: Dp = 
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 colorFilter = Grayscale,
+                onSuccess = { onReady() },
                 onError = { if (url != null) failed = true },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -180,6 +186,8 @@ fun CapsuleButton(
     primary: Boolean = false,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    /** Whether the button changes while it's looked at, as "Listen" to "Pause": the words then roll over. */
+    live: Boolean = false,
     /** A primary button for something that can't be undone, like deleting: red instead of white. */
     danger: Boolean = false,
     onClick: () -> Unit,
@@ -208,10 +216,23 @@ fun CapsuleButton(
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(icon, null, Modifier.size(18.dp), tint = content)
+            if (live) PlayPauseIcon(icon == AppIcons.Pause, null, 18.dp, content) else Icon(icon, null, Modifier.size(18.dp), tint = content)
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = content)
+        val label = @Composable { words: String ->
+            Text(words, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = content, maxLines = 1)
+        }
+        if (live) {
+            AnimatedContent(
+                text,
+                transitionSpec = {
+                    fadeIn(Motion.smooth()) togetherWith fadeOut(Motion.press()) using SizeTransform(clip = false) { _, _ -> Motion.smooth() }
+                },
+                label = "capsuleText",
+            ) { label(it) }
+        } else {
+            label(text)
+        }
     }
 }
 
@@ -227,6 +248,19 @@ fun IconAction(
     pressed: Float = 0.86f,
     onClick: () -> Unit,
 ) {
+    val color by animateColorAsState(tint, Motion.quick(), label = "tint")
+    RoundAction(modifier, size, pressed, onClick) { Icon(icon, description, Modifier.size(iconSize), tint = color) }
+}
+
+/** The round button itself, for a picture that isn't a plain icon. */
+@Composable
+fun RoundAction(
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+    pressed: Float = 0.86f,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val source = remember { MutableInteractionSource() }
     val disc by animateColorAsState(if (source.hovered()) Ink.Hover else Color.Transparent, Motion.quick(), label = "disc")
     Box(
@@ -236,9 +270,7 @@ fun IconAction(
             .clip(CircleShape)
             .background(disc),
         contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, description, Modifier.size(iconSize), tint = tint)
-    }
+    ) { content() }
 }
 
 /** "Ещё" button that opens a menu. */

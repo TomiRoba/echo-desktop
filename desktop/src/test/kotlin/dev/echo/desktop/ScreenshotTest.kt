@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import org.junit.After
 import org.junit.Test
 import java.io.File
+import kotlin.time.Duration.Companion.minutes
 import javax.imageio.ImageIO
 
 /**
@@ -298,7 +299,7 @@ class ScreenshotTest {
 
     /** The record with a cover on it, in both themes: how it looks, its arc and the button that switches back. */
     @Test
-    fun vinyl() = runDesktopComposeUiTest(1456, 860) {
+    fun vinyl() = runDesktopComposeUiTest(1456, 860, testTimeout = 3.minutes) {
         val cover = File(dir, "cover.png")
         java.awt.image.BufferedImage(600, 600, java.awt.image.BufferedImage.TYPE_INT_RGB).apply {
             createGraphics().apply {

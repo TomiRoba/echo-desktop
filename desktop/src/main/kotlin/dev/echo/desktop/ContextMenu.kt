@@ -24,7 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,12 +64,16 @@ object EchoContextMenu : ContextMenuRepresentation {
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     override fun Representation(state: ContextMenuState, items: () -> List<ContextMenuItem>) {
-        val status = state.status as? ContextMenuState.Status.Open ?: return
+        val open = state.status as? ContextMenuState.Status.Open
+        // Stays for a moment after it's closed, to fade out.
+        var last by remember { mutableStateOf<ContextMenuState.Status.Open?>(null) }
+        if (open != null) last = open
+        val status = last ?: return
         val close = { state.status = ContextMenuState.Status.Closed }
         Popup(
             popupPositionProvider = rememberPopupPositionProviderAtPosition(positionPx = status.rect.center),
             onDismissRequest = close,
-            properties = PopupProperties(focusable = true),
+            properties = PopupProperties(focusable = open != null),
             onKeyEvent = { e ->
                 if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
                     close()
@@ -79,7 +85,14 @@ object EchoContextMenu : ContextMenuRepresentation {
         ) {
             // Grows out of the pointer: quick, so it never stands between the click and the choice.
             val grow = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { grow.animateTo(1f, Motion.quick()) }
+            LaunchedEffect(open != null) {
+                if (open != null) {
+                    grow.animateTo(1f, Motion.quick())
+                } else {
+                    grow.animateTo(0f, Motion.press())
+                    last = null
+                }
+            }
             val shape = RoundedCornerShape(12.dp)
             Column(
                 Modifier
@@ -99,6 +112,7 @@ object EchoContextMenu : ContextMenuRepresentation {
             ) {
                 items().forEach { item ->
                     MenuRow(item.label) {
+                        if (open == null) return@MenuRow // already chosen
                         close()
                         item.onClick()
                     }

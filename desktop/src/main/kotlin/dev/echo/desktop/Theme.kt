@@ -267,11 +267,16 @@ fun EchoTheme(content: @Composable () -> Unit) {
  * Bounce only where something follows momentum or answers a deliberate action.
  */
 object Motion {
+    /** Windows is set to show no animations: things then change in place, without travelling. */
+    var calm = false
+
     private fun stiffness(response: Float) = (2 * PI / response).pow(2).toFloat()
 
     fun <T> smooth(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = stiffness(0.38f))
     fun <T> quick(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = stiffness(0.22f))
     fun <T> sheet(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.86f, stiffness = stiffness(0.34f))
+    /** For a sheet opened by a click: nothing threw it, so it has nothing to overshoot with. */
+    fun <T> glide(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = stiffness(if (calm) 0.1f else 0.42f))
     fun <T> lively(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.72f, stiffness = stiffness(0.4f))
     fun <T> press(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = stiffness(0.1f))
 }

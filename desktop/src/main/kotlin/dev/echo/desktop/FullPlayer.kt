@@ -4,6 +4,7 @@ import dev.echo.player.data.Track
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -62,8 +64,10 @@ class PlayerSheetState(private val scope: CoroutineScope) {
     val isOpen: Boolean get() = offset.targetValue < 0.5f
     val visible: Boolean get() = offset.value < 0.999f || offset.targetValue < 0.5f
 
-    fun open(velocity: Float = 0f) = scope.launch { offset.animateTo(0f, Motion.sheet(), velocity) }
-    fun close(velocity: Float = 0f) = scope.launch { offset.animateTo(1f, Motion.sheet(), velocity) }
+    fun open(velocity: Float = 0f) = scope.launch { offset.animateTo(0f, settling(velocity), velocity) }
+    fun close(velocity: Float = 0f) = scope.launch { offset.animateTo(1f, settling(velocity), velocity) }
+
+    private fun settling(velocity: Float): FiniteAnimationSpec<Float> = if (velocity == 0f) Motion.glide() else Motion.sheet()
 
     fun dragBy(deltaPx: Float) = scope.launch {
         offset.snapTo((offset.value + deltaPx / heightPx).coerceIn(0f, 1f))
@@ -108,7 +112,16 @@ fun FullPlayer(
         Modifier
             .fillMaxSize()
             .onSizeChanged { sheet.heightPx = it.height.toFloat().coerceAtLeast(1f) }
-            .graphicsLayer { translationY = sheet.offset.value * sheet.heightPx }
+            // The page dims as the player rises over it.
+            .drawBehind { drawRect(Color.Black, alpha = 0.45f * (1f - sheet.offset.value).coerceIn(0f, 1f)) }
+            .graphicsLayer {
+                // The spring may run a little past "open": the page under it must not show at the bottom.
+                val away = sheet.offset.value.coerceIn(0f, 1f)
+                translationY = away * sheet.heightPx
+                clip = away > 0f
+                val corner = (28.dp * (away * 6f).coerceAtMost(1f))
+                shape = RoundedCornerShape(topStart = corner, topEnd = corner)
+            }
             .background(Ink.Background)
             .draggable(
                 orientation = Orientation.Vertical,
@@ -160,6 +173,16 @@ fun FullPlayer(
     }
 }
 
+@Composable
+private fun WholeCover(url: String?, onReady: () -> Unit) = AsyncImage(
+    model = url,
+    contentDescription = null,
+    contentScale = ContentScale.Crop,
+    colorFilter = Grayscale,
+    onSuccess = { onReady() },
+    modifier = Modifier.fillMaxSize(),
+)
+
 /** The cover as a square with everything beside it, in the cover's own grey light. */
 @Composable
 private fun ClassicPlayer(
@@ -177,16 +200,13 @@ private fun ClassicPlayer(
     val artScale by animateFloatAsState(if (state.playing || state.loading) 1f else 0.86f, Motion.lively(), label = "art")
     Box(Modifier.fillMaxSize()) {
         // Ambient light: the cover itself, blurred far out, in grey.
-        AsyncImage(
-            model = track.thumbnail,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            colorFilter = Grayscale,
-            modifier = Modifier
+        CoverSwap(
+            track.thumbnail,
+            Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = 0.4f; scaleX = 1.3f; scaleY = 1.3f }
                 .blur(120.dp),
-        )
+        ) { url, ready -> WholeCover(url, ready) }
         Box(
             Modifier
                 .fillMaxSize()
@@ -213,19 +233,16 @@ private fun ClassicPlayer(
                             LyricsPanel(track, state, player, Modifier.fillMaxSize().scrubFocus())
                         } else {
                             // While scrubbing the cover steps out of focus and the time takes its place.
-                            AsyncImage(
-                                model = track.thumbnail,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                colorFilter = Grayscale,
-                                modifier = Modifier
+                            CoverSwap(
+                                track.thumbnail,
+                                Modifier
                                     .fillMaxSize()
                                     .graphicsLayer { scaleX = artScale; scaleY = artScale }
                                     .shadow(if (Ink.palette.light) 24.dp else 40.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black, spotColor = Color.Black)
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(Ink.SurfaceHigh)
                                     .scrubFocus(),
-                            )
+                            ) { url, ready -> WholeCover(url, ready) }
                         }
                         ScrubReadout()
                     }

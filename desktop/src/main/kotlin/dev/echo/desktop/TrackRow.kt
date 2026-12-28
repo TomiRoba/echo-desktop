@@ -1,6 +1,8 @@
 package dev.echo.desktop
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -77,7 +79,7 @@ fun TrackRow(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Artwork(track.thumbnail, 40.dp, corner = 6.dp)
-            if (playing) {
+            androidx.compose.animation.AnimatedVisibility(playing, enter = fadeIn(Motion.smooth()), exit = fadeOut(Motion.quick())) {
                 Box(
                     Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.55f)),
                     contentAlignment = Alignment.Center,

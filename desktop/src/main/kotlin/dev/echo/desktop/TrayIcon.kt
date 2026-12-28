@@ -49,6 +49,14 @@ fun windowsTaskbarIsLight(): Boolean = runCatching {
     out.contains("0x1")
 }.getOrDefault(false)
 
+/** False when "Animation effects" are off in Windows (Settings, Accessibility, Visual effects). */
+fun windowsAnimates(): Boolean = runCatching {
+    val on = com.sun.jna.ptr.IntByReference(1)
+    val asked = com.sun.jna.Function.getFunction("user32", "SystemParametersInfoW")
+        .invokeInt(arrayOf<Any?>(0x1042 /* SPI_GETCLIENTAREAANIMATION */, 0, on, 0))
+    asked == 0 || on.value != 0
+}.getOrDefault(true)
+
 /** True when Windows uses the light theme for apps (Settings → Personalization → Colors). */
 fun windowsAppsAreLight(): Boolean = runCatching {
     val process = ProcessBuilder(

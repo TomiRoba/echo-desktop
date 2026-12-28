@@ -5,8 +5,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.slideIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOut
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -45,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +62,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -67,6 +72,7 @@ import dev.echo.player.data.Track
 import dev.echo.player.data.Wave
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -121,7 +127,12 @@ fun App(
         var screen by remember { mutableStateOf<Screen>(Screen.Wave) }
         // Pages opened from one another (artist → album → another artist): "back" walks the same way out.
         val trail = remember { androidx.compose.runtime.mutableStateListOf<Screen>() }
+        // Which way the last page change went, for the direction the new page comes from.
+        var wentBack by remember { mutableStateOf(false) }
+        // Where each page was scrolled to: "back" returns to the same place, not to the top.
+        val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         fun goBack() {
+            wentBack = true
             screen = trail.removeLastOrNull() ?: Screen.Wave
         }
         var queueOpen by remember { mutableStateOf(false) }
@@ -304,6 +315,8 @@ fun App(
         }
         fun openNested(next: Screen) {
             if (screen == next) return
+            wentBack = false
+            if (next !in trail) places.removeState(next.toString())
             trail += screen
             screen = next
         }
@@ -332,23 +345,31 @@ fun App(
                 Row(Modifier.fillMaxSize().scrubFocus().then(if (frost != null) Modifier.hazeSource(frost) else Modifier)) {
                     Sidebar(
                         screen = screen,
-                        onSelect = { screen = it },
+                        onSelect = {
+                            wentBack = false
+                            screen = it
+                        },
                         favorites = favorites,
                         playlists = playlists,
                         onNewPlaylist = { dialog = Dialog.NewPlaylist() },
                         bottomInset = bottomInset,
                         files = music != null,
                     )
+                    val pageShift = with(androidx.compose.ui.platform.LocalDensity.current) { PageShift.roundToPx() }
                     AnimatedContent(
                         targetState = screen,
                         transitionSpec = {
-                            (fadeIn(Motion.smooth()) + slideInVertically(Motion.smooth()) { 24 }) togetherWith
-                                fadeOut(Motion.quick())
+                            val move = pageMove(initialState, targetState, wentBack, playlists.map { it.id })
+                            val x = if (Motion.calm) 0 else move.x * pageShift
+                            val y = if (Motion.calm) 0 else move.y * pageShift
+                            // The old page is gone before the new one is half here: two texts are never read at once.
+                            (fadeIn(Motion.quick()) + slideIn(Motion.smooth()) { IntOffset(x, y) }) togetherWith
+                                (fadeOut(Motion.press()) + slideOut(Motion.quick()) { IntOffset(-x / 3, -y / 3) })
                         },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         label = "screen",
                     ) { s ->
-                        when (s) {
+                        places.SaveableStateProvider(s.toString()) { when (s) {
                             Screen.Wave -> WaveScreen(
                                 status = when {
                                     waveLoading -> WaveStatus.Loading
@@ -367,7 +388,7 @@ fun App(
                                 positionMs = state.positionMs,
                                 levels = levels?.takeIf { it.first == playingId }?.second,
                                 showHint = showWaveHint,
-                                mixes = { MixesRow(library, onOpen = { screen = Screen.Mix(it) }) },
+                                mixes = { MixesRow(library, onOpen = { wentBack = false; screen = Screen.Mix(it) }) },
                             )
                             Screen.Settings -> SettingsScreen(bottomInset, onOpen = { openNested(Screen.SettingsPart(it)) })
                             is Screen.SettingsPart -> SettingsSectionScreen(s.section, state, player, onBack = ::goBack, bottomInset = bottomInset)
@@ -415,7 +436,7 @@ fun App(
                                 library = library,
                                 playingId = playingId,
                                 soundOn = soundOn,
-                                onBack = { screen = backTo },
+                                onBack = { wentBack = true; screen = backTo },
                                 onPlay = play,
                                 menu = trackMenu(null),
                                 bottomInset = bottomInset,
@@ -426,7 +447,7 @@ fun App(
                                 tracks = favorites,
                                 playingId = playingId,
                                 soundOn = soundOn,
-                                onBack = { screen = backTo },
+                                onBack = { wentBack = true; screen = backTo },
                                 onPlay = play,
                                 menu = trackMenu(null),
                                 emptyIcon = AppIcons.Heart,
@@ -442,7 +463,7 @@ fun App(
                                     tracks = files,
                                     playingId = playingId,
                                     soundOn = soundOn,
-                                    onBack = { screen = backTo },
+                                    onBack = { wentBack = true; screen = backTo },
                                     onPlay = play,
                                     menu = trackMenu(null),
                                     headerMenu = { close ->
@@ -462,7 +483,7 @@ fun App(
                                         tracks = playlist.tracks,
                                         playingId = playingId,
                                         soundOn = soundOn,
-                                        onBack = { screen = backTo },
+                                        onBack = { wentBack = true; screen = backTo },
                                         onPlay = play,
                                         menu = trackMenu(playlist),
                                         headerMenu = { close -> playlistMenu(playlist, close) },
@@ -471,7 +492,7 @@ fun App(
                                     )
                                 }
                             }
-                        }
+                        } }
                     }
                 }
 
@@ -539,7 +560,16 @@ fun App(
             }
         }
 
-        when (val d = dialog) {
+        // An answered dialog stays until it has faded away.
+        val shade = animateFloatAsState(if (dialog != null) 1f else 0f, Motion.quick(), label = "dialogShade")
+        var staying by remember { mutableStateOf<Dialog?>(null) }
+        if (dialog != null) staying = dialog
+        LaunchedEffect(dialog == null) {
+            if (dialog != null) return@LaunchedEffect
+            snapshotFlow { shade.value }.first { it < 0.01f }
+            staying = null
+        }
+        CompositionLocalProvider(LocalDialogShade provides shade, LocalDialogLeaving provides (dialog == null)) { when (val d = staying) {
             null -> Unit
             is Dialog.NewPlaylist -> NameDialog(
                 title = S.newPlaylist,
@@ -595,9 +625,35 @@ fun App(
                 onNew = { dialog = Dialog.NewPlaylist(d.tracks) },
                 onDismiss = { dialog = null },
             )
-        }
+        } }
     }
 }
+
+/** Which way a new page comes from: from the right (x = 1) deeper, from the left back out. */
+internal data class PageMove(val x: Int, val y: Int)
+
+/** Among the pages of the rail it follows the rail: a lower button's page comes from below. */
+internal fun pageMove(from: Screen, to: Screen, back: Boolean, playlists: List<String>): PageMove {
+    fun depth(s: Screen) = if (s.nested || s is Screen.Mix) 1 else 0
+    fun place(s: Screen): Int = when (s) {
+        Screen.Wave, is Screen.Mix -> 0
+        Screen.Search -> 1
+        Screen.Settings, is Screen.SettingsPart -> 2
+        Screen.Favorites -> 3
+        Screen.Computer -> 4
+        is Screen.PlaylistScreen -> 5 + playlists.indexOf(s.id).coerceAtLeast(0)
+        else -> Int.MAX_VALUE
+    }
+    return when {
+        back || depth(to) < depth(from) && place(from) == place(to) -> PageMove(-1, 0)
+        depth(to) > 0 -> PageMove(1, 0)
+        else -> PageMove(0, if (place(to) >= place(from)) 1 else -1)
+    }
+}
+
+/** How far a page travels: a hint of the direction, not a journey across the window. */
+private val PageShift = 32.dp
+
 @Composable
 private fun Sidebar(
     screen: Screen,

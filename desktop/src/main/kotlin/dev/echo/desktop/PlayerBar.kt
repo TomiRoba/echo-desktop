@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -113,7 +114,7 @@ fun PlayerBar(
                     .semantics(mergeDescendants = false) { contentDescription = S.openPlayer },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Artwork(track.thumbnail, 52.dp, corner = 8.dp)
+                CoverSwap(track.thumbnail, Modifier.size(52.dp)) { url, ready -> Artwork(url, 52.dp, corner = 8.dp, onReady = ready) }
                 Spacer(Modifier.width(12.dp))
                 NowPlayingText(
                     track,
@@ -208,23 +209,21 @@ private fun PlayButton(state: PlayerState, player: Player, size: Dp, big: Boolea
 /** Play, pause and loading morph into each other instead of blinking. */
 @Composable
 fun PlayPauseGlyph(state: PlayerState, size: Dp, tint: Color) {
-    val mode = when {
-        state.loading && !state.playing -> 2
-        state.playing -> 1
-        else -> 0
-    }
     AnimatedContent(
-        targetState = mode,
+        targetState = takingLong(state.loading && !state.playing),
         transitionSpec = {
             (fadeIn(Motion.quick()) + scaleIn(Motion.lively(), initialScale = 0.6f)) togetherWith
                 (fadeOut(Motion.quick()) + scaleOut(Motion.quick(), targetScale = 0.6f))
         },
         label = "playPause",
-    ) { m ->
-        when (m) {
-            2 -> CircularProgressIndicator(Modifier.size(size * 0.75f), strokeWidth = 2.dp, color = tint)
-            1 -> Icon(AppIcons.Pause, S.pause, Modifier.size(size), tint = tint)
-            else -> Icon(AppIcons.Play, S.play, Modifier.size(size), tint = tint)
+        contentAlignment = Alignment.Center,
+    ) { waiting ->
+        if (waiting) {
+            CircularProgressIndicator(Modifier.size(size * 0.75f), strokeWidth = 2.dp, color = tint)
+        } else {
+            // About to play is as good as playing: the glyph doesn't flip to "play" between two tracks.
+            val on = state.playing || state.loading
+            PlayPauseIcon(on, if (on) S.pause else S.play, size, tint)
         }
     }
 }
@@ -278,24 +277,16 @@ fun NowPlayingText(
 /** The heart springs a little when a track is liked; un-liking is quiet. */
 @Composable
 fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit, size: Dp = 36.dp, iconSize: Dp = 20.dp) {
-    var pulse by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        if (pulse) 1.25f else 1f,
-        Motion.lively(),
-        finishedListener = { pulse = false },
-        label = "heart",
-    )
-    Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
-        IconAction(
-            if (isFavorite) AppIcons.Heart else AppIcons.HeartOutline,
-            if (isFavorite) S.removeFavorite else S.addFavorite,
-            size = size,
-            iconSize = iconSize,
-            tint = if (isFavorite) Ink.Text else Ink.Muted,
-        ) {
-            if (!isFavorite) pulse = true
+    val scope = rememberCoroutineScope()
+    val beat = remember { HeartBeat(scope) }
+    RoundAction(
+        size = size,
+        onClick = {
+            if (!isFavorite) beat.beat()
             onToggle()
-        }
+        },
+    ) {
+        HeartIcon(isFavorite, if (isFavorite) S.removeFavorite else S.addFavorite, iconSize, on = Ink.Text, off = Ink.Muted, beat = beat)
     }
 }
 

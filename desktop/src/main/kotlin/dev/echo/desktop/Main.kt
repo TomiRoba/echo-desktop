@@ -1,5 +1,6 @@
 package dev.echo.desktop
 
+import coil3.request.crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -245,6 +246,8 @@ private fun start() {
                     .maxSizeBytes(100L * 1024 * 1024)
                     .build()
             }
+            // A cover that had to be fetched fades in; one still in memory is simply there.
+            .crossfade(220)
             .build()
     }
     val matches = MatchCache(File(dataDir(), "cache/matches.json"))
@@ -254,6 +257,7 @@ private fun start() {
         search = { YouTube.search(it).tracks },
         print = { track -> player?.samples(track.id, track.durationSec * 1000)?.let(SongPrint::of) },
     ).also { LyricsSource.store = it }
+    Motion.calm = !windowsAnimates()
     Ink.mode = settings.theme
     Ink.systemLight = windowsAppsAreLight()
     ThemeIcon.choice = settings.appIcon

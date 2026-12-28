@@ -325,21 +325,27 @@ private fun WaveCard(
             }
             Spacer(Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // One button that changes, not four in turn: its triangle parts into the bars of pause.
+                CapsuleButton(
+                    when (status) {
+                        WaveStatus.Idle -> S.listen
+                        WaveStatus.Loading -> S.picking
+                        WaveStatus.Playing -> S.pause
+                        WaveStatus.Paused -> S.resume
+                    },
+                    if (status == WaveStatus.Playing) AppIcons.Pause else AppIcons.Play,
+                    primary = true,
+                    enabled = status != WaveStatus.Loading,
+                    live = true,
+                    onClick = if (status == WaveStatus.Idle) onStart else onToggle,
+                )
                 when (status) {
-                    WaveStatus.Idle -> CapsuleButton(S.listen, AppIcons.Play, primary = true, onClick = onStart)
+                    WaveStatus.Idle -> Unit
                     WaveStatus.Loading -> {
-                        CapsuleButton(S.picking, AppIcons.Play, primary = true, enabled = false) {}
                         Spacer(Modifier.width(8.dp))
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Ink.Muted)
                     }
-                    WaveStatus.Playing -> {
-                        CapsuleButton(S.pause, AppIcons.Pause, primary = true, onClick = onToggle)
-                        CapsuleButton(S.again, onClick = onStart)
-                    }
-                    WaveStatus.Paused -> {
-                        CapsuleButton(S.resume, AppIcons.Play, primary = true, onClick = onToggle)
-                        CapsuleButton(S.again, onClick = onStart)
-                    }
+                    WaveStatus.Playing, WaveStatus.Paused -> CapsuleButton(S.again, onClick = onStart)
                 }
             }
         }

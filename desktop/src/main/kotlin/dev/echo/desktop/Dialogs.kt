@@ -27,11 +27,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -54,6 +61,12 @@ sealed interface Dialog {
     data class Import(val link: String = "") : Dialog
 }
 
+/** How present the dialogs are, 0..1: the window's shade and the pane follow it, in and out. */
+internal val LocalDialogShade = compositionLocalOf<State<Float>> { mutableStateOf(1f) }
+
+/** The dialog in front was answered and is only fading away: it takes no more clicks or keys. */
+internal val LocalDialogLeaving = compositionLocalOf { false }
+
 private val DialogShape = RoundedCornerShape(22.dp)
 
 /**
@@ -61,6 +74,7 @@ private val DialogShape = RoundedCornerShape(22.dp)
  * window. It settles in from slightly smaller, as if set down on the page; Esc or a click
  * outside closes it. Buttons are capsules, the confirming one bright, on the right.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun EchoDialog(
     title: String,
@@ -69,18 +83,26 @@ internal fun EchoDialog(
     dismiss: @Composable () -> Unit = { CapsuleButton(S.cancel, onClick = onDismiss, modifier = Modifier.testTag("dialog-cancel")) },
     text: @Composable () -> Unit,
 ) {
+    val shade = LocalDialogShade.current
+    val leaving = LocalDialogLeaving.current
     androidx.compose.ui.window.Dialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        onDismissRequest = { if (!leaving) onDismiss() },
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            scrimColor = Color.Black.copy(alpha = DIALOG_SCRIM * shade.value.coerceIn(0f, 1f)),
+        ),
     ) {
         val settle = remember { androidx.compose.animation.core.Animatable(0f) }
         LaunchedEffect(Unit) { settle.animateTo(1f, Motion.smooth()) }
         Column(
             Modifier
                 .width(420.dp)
+                .onPreviewKeyEvent { leaving }
+                .then(if (leaving) Modifier.pointerInput(Unit) { swallowEverything() } else Modifier)
                 .graphicsLayer {
-                    alpha = settle.value
-                    val s = 0.96f + 0.04f * settle.value
+                    val there = settle.value * shade.value
+                    alpha = there.coerceIn(0f, 1f)
+                    val s = 0.96f + 0.04f * there
                     scaleX = s
                     scaleY = s
                 }
@@ -101,6 +123,12 @@ internal fun EchoDialog(
             }
         }
     }
+}
+
+private const val DIALOG_SCRIM = 0.6f
+
+private suspend fun PointerInputScope.swallowEverything() = awaitPointerEventScope {
+    while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
 }
 
 /** A one-line field in a dialog: the same quiet well as the search field. */
