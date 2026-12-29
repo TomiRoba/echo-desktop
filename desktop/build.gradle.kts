@@ -236,6 +236,8 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageT
 tasks.withType<Test>().configureEach {
     val scratch = layout.buildDirectory.dir("test-tmp").get().asFile
     systemProperty("java.io.tmpdir", scratch.absolutePath)
+    // The tests that draw the whole app without a video card take most of the usual minute.
+    systemProperty("kotlinx.coroutines.test.default_timeout", "3m")
     // The live tests play with the VLC that goes into the installer (only its chosen plugins),
     // not the whole one installed on this computer.
     dependsOn(bundleVlc)

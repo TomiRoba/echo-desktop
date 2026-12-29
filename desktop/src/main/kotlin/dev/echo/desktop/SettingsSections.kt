@@ -73,12 +73,13 @@ import kotlin.math.sin
 
 /** The parts of settings, each a page of its own with a picture beside it of what it changes. */
 enum class SettingsSection(internal val icon: ImageVector) {
-    Look(AppIcons.Palette), Player(AppIcons.Vinyl), Mini(AppIcons.SmallWindow), Sound(AppIcons.VolumeUp), Keys(AppIcons.Keyboard), Report(AppIcons.Report);
+    Look(AppIcons.Palette), Player(AppIcons.Vinyl), Wave(AppIcons.Star), Mini(AppIcons.SmallWindow), Sound(AppIcons.VolumeUp), Keys(AppIcons.Keyboard), Report(AppIcons.Report);
 
     internal val title: String
         get() = when (this) {
             Look -> S.appearance
             Player -> S.playerStyle
+            Wave -> S.myWave
             Mini -> S.miniPlayer
             Sound -> S.playback
             Keys -> S.hotkeys
@@ -90,6 +91,7 @@ enum class SettingsSection(internal val icon: ImageVector) {
         get() = when (this) {
             Look -> themeName(Ink.mode)
             Player -> styleName(PlayerLook.style)
+            Wave -> waveName(WaveStyle.look)
             Mini -> miniName(Island.mode)
             Sound -> "${S.crossfade}: ${fadeName(TrackFade.seconds)}"
             Keys -> onOff(GlobalKeys.on)
@@ -99,6 +101,12 @@ enum class SettingsSection(internal val icon: ImageVector) {
 
 private fun onOff(on: Boolean) = if (on) S.islandOn else S.islandOff
 private fun styleName(style: PlayerStyle) = if (style == PlayerStyle.Vinyl) S.playerVinyl else S.playerClassic
+private fun waveName(look: WaveLook) = when (look) {
+    WaveLook.Nova -> S.waveNova
+    WaveLook.Eclipse -> S.waveEclipse
+    WaveLook.Galaxy -> S.waveGalaxy
+    WaveLook.Silk -> S.waveSilk
+}
 private fun fadeName(seconds: Int) = if (seconds == 0) S.crossfadeOff else S.crossfadeSeconds(seconds)
 private fun miniName(mode: MiniPlayer) = when (mode) {
     MiniPlayer.Island -> S.island
@@ -186,6 +194,7 @@ fun SettingsSectionScreen(section: SettingsSection, state: PlayerState, player: 
         val preview: (@Composable (Modifier) -> Unit)? = when (section) {
             SettingsSection.Look -> { m -> LookPreview(m) }
             SettingsSection.Player -> { m -> PlayerPreview(state, m) }
+            SettingsSection.Wave -> { m -> WavePreview(m) }
             SettingsSection.Mini -> { m -> MiniPreview(state, m) }
             SettingsSection.Sound -> { m -> FadePreview(m) }
             SettingsSection.Keys -> { m -> KeysPreview(looked, m) }
@@ -209,6 +218,7 @@ fun SettingsSectionScreen(section: SettingsSection, state: PlayerState, player: 
                 when (section) {
                     SettingsSection.Look -> LookSettings()
                     SettingsSection.Player -> PlayerSettings()
+                    SettingsSection.Wave -> WaveSettings()
                     SettingsSection.Mini -> MiniSettings()
                     SettingsSection.Sound -> SoundSettings()
                     SettingsSection.Keys -> HotkeySettings { looked = it }
@@ -264,6 +274,11 @@ private fun LookSettings() = Group(null) {
 @Composable
 private fun PlayerSettings() = Group(null) {
     ChoiceRow(S.playerStyle, S.playerStyleHint, PlayerStyle.entries, PlayerLook.style, { styleName(it) }, "player-style") { PlayerLook.style = it }
+}
+
+@Composable
+private fun WaveSettings() = Group(null) {
+    ChoiceRow(S.appearance, S.waveLookHint, WaveLook.entries, WaveStyle.look, { waveName(it) }, "wave-look") { WaveStyle.look = it }
 }
 
 @Composable
@@ -462,6 +477,12 @@ private fun Buttons() = Row(verticalAlignment = Alignment.CenterVertically, hori
     Icon(AppIcons.Previous, null, Modifier.size(20.dp), tint = Ink.Text)
     Icon(AppIcons.Pause, null, Modifier.size(30.dp), tint = Ink.Accent)
     Icon(AppIcons.Next, null, Modifier.size(20.dp), tint = Ink.Text)
+}
+
+/** The picked look of "My wave" with made-up music: how it plays, rests and starts. */
+@Composable
+private fun WavePreview(modifier: Modifier) = Box(modifier.previewFrame().background(Ink.Raised).testTag("preview-wave")) {
+    WaveDemo(WaveStyle.look, LocalOnScreen.current, Ink.Accent, Ink.palette.light, Ink.Raised, Graphics.lite, Modifier.fillMaxSize())
 }
 
 /** A screen with another app in front, and Echo where it stays: at the top edge or on the taskbar. */

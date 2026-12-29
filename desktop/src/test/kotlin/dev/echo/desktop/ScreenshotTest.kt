@@ -222,6 +222,7 @@ class ScreenshotTest {
             pick("island") { Island.mode = MiniPlayer.Island }
             onNodeWithTag("preview-mini").performMouseInput { moveTo(center) }
             pick("island-open") {}
+            for (look in WaveLook.entries) pick("wave-$look") { section = SettingsSection.Wave; WaveStyle.look = look }
             pick("fade") { section = SettingsSection.Sound; TrackFade.seconds = 10 }
             pick("narrow") { section = SettingsSection.Player; width = 700 }
         } finally {
@@ -229,6 +230,7 @@ class ScreenshotTest {
             PlayerLook.style = PlayerStyle.Classic
             Island.mode = MiniPlayer.Island
             Island.taskbarSide = TaskbarSide.Left
+            WaveStyle.look = WaveLook.Nova
             Scenery.on = false
             TrackFade.seconds = 0
         }

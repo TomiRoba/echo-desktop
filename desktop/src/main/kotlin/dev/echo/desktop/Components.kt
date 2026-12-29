@@ -46,9 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,28 +87,26 @@ fun Artwork(url: String?, size: Dp, modifier: Modifier = Modifier, corner: Dp = 
     }
 }
 
-private val Resting = listOf(0.45f, 1f, 0.7f)
-
-/** The signature: three bars that move only while sound is actually playing. */
+/** The signature: a small star that twinkles only while sound is actually playing. */
 @Composable
 fun LevelMeter(playing: Boolean, modifier: Modifier = Modifier, color: Color = Ink.Text) {
     // The endless animation exists only while playing. Left running at rest it would redraw the
-    // whole window on every screen refresh to draw bars that do not move.
+    // whole window on every screen refresh to draw a star that does not move.
     if (playing) {
-        MovingBars(color, modifier)
+        TwinklingStar(color, modifier)
     } else {
-        Bars(color, modifier) { Resting[it] }
+        Canvas(modifier.size(18.dp)) { smallStar(color, 0.35f, 0f) }
     }
 }
 
 /**
- * Three bars bobbing at their own pace. Full graphics draw them on every screen refresh, as
- * smooth as the rest of Echo. Light graphics step them about 9 times a second: each step redraws
- * the window, and on a weak computer that is what music playing costs most. Either way they rest
- * while the window can't be seen.
+ * Its long and short rays reach out at their own pace. Full graphics draw them on every screen
+ * refresh, as smooth as the rest of Echo. Light graphics step them about 9 times a second: each
+ * step redraws the window, and on a weak computer that is what music playing costs most. Either
+ * way it rests while the window can't be seen.
  */
 @Composable
-private fun MovingBars(color: Color, modifier: Modifier) {
+private fun TwinklingStar(color: Color, modifier: Modifier) {
     val onScreen = LocalOnScreen.current
     var ms by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     val lite = Graphics.lite
@@ -123,35 +118,17 @@ private fun MovingBars(color: Color, modifier: Modifier) {
             if (lite) kotlinx.coroutines.delay(METER_FRAME_LITE_MS)
         }
     }
-    Bars(color, modifier) { i -> bob(ms + i * 90L, MeterPeriods[i]) }
+    Canvas(modifier.size(18.dp)) { smallStar(color, bob(ms, 520), bob(ms + 90, 380)) }
 }
 
-/** Up and down between a quarter and full height, linearly, every [period] ms each way. */
+/** Up and down between a quarter and all the way, linearly, every [period] ms each way. */
 internal fun bob(ms: Long, period: Int): Float {
     val phase = (ms % (2L * period)).toFloat() / period
     val up = if (phase <= 1f) phase else 2f - phase
     return 0.25f + 0.75f * up
 }
 
-private val MeterPeriods = intArrayOf(520, 380, 450)
 private const val METER_FRAME_LITE_MS = 110L
-
-@Composable
-private fun Bars(color: Color, modifier: Modifier, level: (Int) -> Float) {
-    Canvas(modifier.size(14.dp, 12.dp)) {
-        val barWidth = size.width / 5
-        for (i in 0 until 3) {
-            // At rest the bars keep a shape of their own, so they never read as "⋯".
-            val h = size.height * level(i)
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(i * barWidth * 2, size.height - h),
-                size = Size(barWidth, h),
-                cornerRadius = CornerRadius(barWidth / 2),
-            )
-        }
-    }
-}
 
 /** The page title, with room on the right for the page's own actions. */
 @Composable
