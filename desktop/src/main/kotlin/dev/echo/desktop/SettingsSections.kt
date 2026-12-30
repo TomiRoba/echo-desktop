@@ -73,13 +73,14 @@ import kotlin.math.sin
 
 /** The parts of settings, each a page of its own with a picture beside it of what it changes. */
 enum class SettingsSection(internal val icon: ImageVector) {
-    Look(AppIcons.Palette), Player(AppIcons.Vinyl), Wave(AppIcons.Star), Mini(AppIcons.SmallWindow), Sound(AppIcons.VolumeUp), Keys(AppIcons.Keyboard), Report(AppIcons.Report);
+    Look(AppIcons.Palette), Player(AppIcons.Vinyl), Wave(AppIcons.Star), Sidebar(AppIcons.Sidebar), Mini(AppIcons.SmallWindow), Sound(AppIcons.VolumeUp), Keys(AppIcons.Keyboard), Report(AppIcons.Report);
 
     internal val title: String
         get() = when (this) {
             Look -> S.appearance
             Player -> S.playerStyle
             Wave -> S.myWave
+            Sidebar -> S.sidebar
             Mini -> S.miniPlayer
             Sound -> S.playback
             Keys -> S.hotkeys
@@ -92,6 +93,7 @@ enum class SettingsSection(internal val icon: ImageVector) {
             Look -> themeName(Ink.mode)
             Player -> styleName(PlayerLook.style)
             Wave -> waveName(WaveStyle.look)
+            Sidebar -> null
             Mini -> miniName(Island.mode)
             Sound -> "${S.crossfade}: ${fadeName(TrackFade.seconds)}"
             Keys -> onOff(GlobalKeys.on)
@@ -198,7 +200,8 @@ fun SettingsSectionScreen(section: SettingsSection, state: PlayerState, player: 
             SettingsSection.Mini -> { m -> MiniPreview(state, m) }
             SettingsSection.Sound -> { m -> FadePreview(m) }
             SettingsSection.Keys -> { m -> KeysPreview(looked, m) }
-            SettingsSection.Report -> null
+            // The panel itself is right there, changing with every click.
+            SettingsSection.Sidebar, SettingsSection.Report -> null
         }
         Row(Modifier.fillMaxSize().padding(horizontal = PagePadding), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             Column(
@@ -219,6 +222,7 @@ fun SettingsSectionScreen(section: SettingsSection, state: PlayerState, player: 
                     SettingsSection.Look -> LookSettings()
                     SettingsSection.Player -> PlayerSettings()
                     SettingsSection.Wave -> WaveSettings()
+                    SettingsSection.Sidebar -> SidebarSettings()
                     SettingsSection.Mini -> MiniSettings()
                     SettingsSection.Sound -> SoundSettings()
                     SettingsSection.Keys -> HotkeySettings { looked = it }
@@ -279,6 +283,24 @@ private fun PlayerSettings() = Group(null) {
 @Composable
 private fun WaveSettings() = Group(null) {
     ChoiceRow(S.appearance, S.waveLookHint, WaveLook.entries, WaveStyle.look, { waveName(it) }, "wave-look") { WaveStyle.look = it }
+}
+
+/** Which buttons the side panel has. They are put in order on the panel itself, with the mouse. */
+@Composable
+private fun SidebarSettings() {
+    Text(S.sidebarHint, style = MaterialTheme.typography.bodyMedium, color = Ink.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 16.dp))
+    Group(null) {
+        Rail.layout.order.filter { it.canHide && (it != RailEntry.Computer || LocalMusic.store != null) }.forEachIndexed { i, entry ->
+            if (i > 0) Hairline()
+            SettingRow(entry.title, null) {
+                OnOff(Rail.layout.shows(entry), "sidebar-${entry.name}") { Rail.layout = Rail.layout.show(entry, it) }
+            }
+        }
+    }
+    if (Rail.layout != RailLayout()) {
+        Spacer(Modifier.height(16.dp))
+        CapsuleButton(S.sidebarReset, modifier = Modifier.testTag("sidebar-reset")) { Rail.layout = RailLayout() }
+    }
 }
 
 @Composable

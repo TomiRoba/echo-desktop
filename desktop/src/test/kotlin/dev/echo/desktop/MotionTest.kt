@@ -55,6 +55,12 @@ class MotionTest {
     }
 
     @Test
+    fun railPagesFollowARearrangedRail() {
+        val rail = RailLayout().move(RailEntry.Favorites, RailEntry.Wave).order
+        assertEquals(PageMove(0, 1), pageMove(Screen.Favorites, Screen.Wave, back = false, lists, rail))
+    }
+
+    @Test
     fun playPartsIntoPause() {
         // The halves of the triangle meet along one line; the bars of pause stand apart.
         assertEquals(playPauseCorner(0, 2, 0f), playPauseCorner(1, 0, 0f), 0f)

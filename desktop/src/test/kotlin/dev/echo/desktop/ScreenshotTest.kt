@@ -127,6 +127,32 @@ class ScreenshotTest {
         shot("7-full-player")
     }
 
+    /** The side panel: a button in hand, the menu that hides buttons, and what is left without some of them. */
+    @Test
+    fun sidePanel() = runDesktopComposeUiTest(1400, 960) {
+        try {
+            library.createPlaylist("Ночь", tracks)
+            val music = LocalMusic(File(dir, "music"), emptyList())
+            setContent { App(library, player, Wave(library), music = music) }
+            onNodeWithTag("rail-entries").performMouseInput {
+                moveTo(androidx.compose.ui.geometry.Offset(36f, 78f))
+                press()
+                repeat(9) { moveBy(androidx.compose.ui.geometry.Offset(0f, 8f)) }
+            }
+            mainClock.advanceTimeBy(800)
+            shot("22-rail-drag")
+            onNodeWithTag("rail-entries").performMouseInput { release() }
+            onNodeWithTag("rail-favorites").performMouseInput { rightClick() }
+            onNodeWithTag("rail-menu-Search").performClick()
+            onNodeWithTag("rail-menu-Computer").performClick()
+            mainClock.advanceTimeBy(800)
+            shot("23-rail-menu")
+            ImageIO.write(onAllNodes(isRoot())[1].captureToImage().toAwtImage(), "png", File(out, "23-rail-menu-popup.png"))
+        } finally {
+            Rail.layout = RailLayout()
+        }
+    }
+
     /** Settings in both themes, and the main pages in the light one. */
     @Test
     fun lightTheme() = runDesktopComposeUiTest(1400, 960) {

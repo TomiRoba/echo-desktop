@@ -57,6 +57,14 @@ class Settings(private val file: File) {
             save()
         }
 
+    /** The side panel's buttons: their order and which are hidden (see Rail.kt). */
+    var rail: RailLayout
+        get() = RailLayout.parse(props.getProperty("rail"))
+        set(value) {
+            props.setProperty("rail", value.toString())
+            save()
+        }
+
     /** The interface language; until one is picked, the system's. */
     var language: Language
         get() = Language.of(props.getProperty("language")) ?: Language.ofSystem()

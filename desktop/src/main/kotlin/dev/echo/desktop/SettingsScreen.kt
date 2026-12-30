@@ -20,12 +20,8 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import java.awt.image.BufferedImage
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import dev.echo.player.sync.Account
 import dev.echo.player.sync.CloudSync
 import kotlinx.coroutines.launch
@@ -480,7 +476,7 @@ private fun chooseImage(title: String): BufferedImage? = runCatching {
 }.getOrNull()
 
 /**
- * Optional sign-in. Signed out: two ways in, GitHub or a link by mail. Signed in: who, how the
+ * Optional sign-in. Signed out: the way in is GitHub. Signed in: who, how the
  * sync is going, and a way out (the library stays here either way).
  */
 @Composable
@@ -530,14 +526,11 @@ internal fun AccountCard(cloud: CloudSync, login: Login) {
 
 @Composable
 private fun SignIn(login: Login, step: Login.Step) {
-    var byMail by remember { mutableStateOf(false) }
-    var email by remember { mutableStateOf("") }
     when (step) {
-        is Login.Step.InBrowser, is Login.Step.LinkSent, is Login.Step.Finishing -> {
+        is Login.Step.InBrowser, is Login.Step.Finishing -> {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when (step) {
-                        is Login.Step.LinkSent -> S.linkSent(step.email)
                         is Login.Step.Finishing -> S.signingIn
                         else -> S.finishInBrowser
                     },
@@ -549,37 +542,7 @@ private fun SignIn(login: Login, step: Login.Step) {
             }
         }
         else -> {
-            if (byMail) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val send = { if (email.contains('@')) login.withEmail(email) }
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it.trim() },
-                        placeholder = { Text(S.emailPlaceholder, color = Ink.Faint) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Ink.Muted,
-                            unfocusedBorderColor = Ink.SurfaceHighest,
-                            cursorColor = Ink.Text,
-                            focusedTextColor = Ink.Text,
-                            unfocusedTextColor = Ink.Text,
-                        ),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { send() }),
-                        modifier = Modifier.weight(1f).testTag("login-email").textInput(),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    CapsuleButton(S.sendLink, primary = true, enabled = email.contains('@'), modifier = Modifier.testTag("login-send")) { send() }
-                    Spacer(Modifier.width(8.dp))
-                    CapsuleButton(S.cancel) { byMail = false }
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CapsuleButton(S.signInGitHub, primary = true, modifier = Modifier.testTag("login-github")) { login.withGitHub() }
-                    CapsuleButton(S.signInEmail, modifier = Modifier.testTag("login-mail")) { byMail = true }
-                }
-            }
+            CapsuleButton(S.signInGitHub, primary = true, modifier = Modifier.testTag("login-github")) { login.withGitHub() }
             if (step is Login.Step.Failed) {
                 Spacer(Modifier.height(10.dp))
                 Text(S.loginFailed(step.reason), style = MaterialTheme.typography.bodySmall, color = Ink.Muted, modifier = Modifier.testTag("login-failed"))

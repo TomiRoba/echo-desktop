@@ -349,7 +349,6 @@ fun App(
                             wentBack = false
                             screen = it
                         },
-                        favorites = favorites,
                         playlists = playlists,
                         onNewPlaylist = { dialog = Dialog.NewPlaylist() },
                         bottomInset = bottomInset,
@@ -359,7 +358,7 @@ fun App(
                     AnimatedContent(
                         targetState = screen,
                         transitionSpec = {
-                            val move = pageMove(initialState, targetState, wentBack, playlists.map { it.id })
+                            val move = pageMove(initialState, targetState, wentBack, playlists.map { it.id }, Rail.layout.order)
                             val x = if (Motion.calm) 0 else move.x * pageShift
                             val y = if (Motion.calm) 0 else move.y * pageShift
                             // The old page is gone before the new one is half here: two texts are never read at once.
@@ -396,6 +395,7 @@ fun App(
                                 library, bottomInset, cloud, login,
                                 onRecap = { openNested(Screen.Recap) },
                                 onArtist = ::openArtist,
+                                onSettings = { wentBack = false; screen = Screen.Settings }.takeUnless { Rail.layout.shows(RailEntry.Settings) },
                             )
                             Screen.Recap -> RecapScreen(
                                 library, playingId, soundOn,
@@ -633,15 +633,17 @@ fun App(
 internal data class PageMove(val x: Int, val y: Int)
 
 /** Among the pages of the rail it follows the rail: a lower button's page comes from below. */
-internal fun pageMove(from: Screen, to: Screen, back: Boolean, playlists: List<String>): PageMove {
+internal fun pageMove(
+    from: Screen, to: Screen, back: Boolean, playlists: List<String>, rail: List<RailEntry> = RailEntry.entries,
+): PageMove {
     fun depth(s: Screen) = if (s.nested || s is Screen.Mix) 1 else 0
     fun place(s: Screen): Int = when (s) {
-        Screen.Wave, is Screen.Mix -> 0
-        Screen.Search -> 1
-        Screen.Settings, is Screen.SettingsPart -> 2
-        Screen.Favorites -> 3
-        Screen.Computer -> 4
-        is Screen.PlaylistScreen -> 5 + playlists.indexOf(s.id).coerceAtLeast(0)
+        Screen.Wave, is Screen.Mix -> rail.indexOf(RailEntry.Wave)
+        Screen.Search -> rail.indexOf(RailEntry.Search)
+        Screen.Settings, is Screen.SettingsPart -> rail.indexOf(RailEntry.Settings)
+        Screen.Favorites -> rail.indexOf(RailEntry.Favorites)
+        Screen.Computer -> rail.indexOf(RailEntry.Computer)
+        is Screen.PlaylistScreen -> rail.size + playlists.indexOf(s.id).coerceAtLeast(0)
         else -> Int.MAX_VALUE
     }
     return when {
@@ -658,57 +660,62 @@ private val PageShift = 32.dp
 private fun Sidebar(
     screen: Screen,
     onSelect: (Screen) -> Unit,
-    favorites: List<Track>,
     playlists: List<Playlist>,
     onNewPlaylist: () -> Unit,
     bottomInset: androidx.compose.ui.unit.Dp,
     /** Whether there's a place for music files of this computer. */
     files: Boolean,
 ) {
-    val place = when (screen) {
-        Screen.Wave, Screen.Search, Screen.Settings, Screen.Profile -> screen
-        is Screen.SettingsPart -> Screen.Settings
-        else -> null
-    }
-    Column(
-        Modifier
-            .width(RailWidth)
-            .fillMaxHeight()
-            .background(if (BackdropImage.showing || Scenery.shows()) Ink.Raised.copy(alpha = 0.55f) else Ink.Raised)
-            .padding(top = 20.dp, bottom = bottomInset + 14.dp)
-            .testTag("rail"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        RailIcon(S.navWave, AppIcons.Wave, place == Screen.Wave, "nav-wave") { onSelect(Screen.Wave) }
-        RailIcon(S.navSearch, AppIcons.Search, place == Screen.Search, "nav-search") { onSelect(Screen.Search) }
-        RailItem(S.settings, place == Screen.Settings, "nav-settings", onClick = { onSelect(Screen.Settings) }) { hovered ->
-            Box {
-                IconWell(place == Screen.Settings, hovered) { tint -> FadersIcon(tint, active = hovered || place == Screen.Settings) }
-                if (updateDot()) UpdateBadge(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp))
-            }
-        }
-        Box(Modifier.padding(vertical = 10.dp).width(28.dp).height(1.dp).background(Ink.Hairline))
-        val shelf = androidx.compose.foundation.rememberScrollState()
+    val place = if (screen is Screen.SettingsPart) Screen.Settings else screen
+    val layout = Rail.layout
+    RailMenu(files, Modifier.width(RailWidth).fillMaxHeight()) {
         Column(
-            Modifier.weight(1f).fillMaxWidth().smoothWheel(shelf).verticalScroll(shelf),
+            Modifier
+                .fillMaxSize()
+                .background(if (BackdropImage.showing || Scenery.shows()) Ink.Raised.copy(alpha = 0.55f) else Ink.Raised)
+                .padding(top = 20.dp, bottom = bottomInset + 14.dp)
+                .testTag("rail"),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            RailItem(S.favorites, screen == Screen.Favorites, "rail-favorites", onClick = { onSelect(Screen.Favorites) }) { hovered ->
-                FavoritesTile(screen == Screen.Favorites || hovered)
+            RailEntries(layout.order.filter { layout.shows(it) && (files || it != RailEntry.Computer) }, RailSlot) { entry ->
+                val selected = place == entry.screen
+                val open = { onSelect(entry.screen) }
+                when (entry) {
+                    RailEntry.Wave -> RailIcon(entry.title, AppIcons.Wave, selected, "nav-wave", open)
+                    RailEntry.Search -> RailIcon(entry.title, AppIcons.Search, selected, "nav-search", open)
+                    RailEntry.Settings -> RailItem(entry.title, selected, "nav-settings", open) { hovered ->
+                        Box {
+                            IconWell(selected, hovered) { tint -> FadersIcon(tint, active = hovered || selected) }
+                            if (updateDot()) UpdateBadge(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp))
+                        }
+                    }
+                    RailEntry.Favorites -> RailItem(entry.title, selected, "rail-favorites", open) { hovered -> FavoritesTile(selected || hovered) }
+                    RailEntry.Computer -> RailIcon(entry.title, AppIcons.Note, selected, "rail-computer", open)
+                }
             }
-            if (files) RailIcon(S.deviceMusic, AppIcons.Note, screen == Screen.Computer, "rail-computer") { onSelect(Screen.Computer) }
-            for (playlist in playlists) {
-                RailItem(
-                    playlist.name,
-                    (screen as? Screen.PlaylistScreen)?.id == playlist.id,
-                    "rail-playlist",
-                    onClick = { onSelect(Screen.PlaylistScreen(playlist.id)) },
-                ) { Collage(playlist.tracks, RailButton, 12.dp) }
+            Box(Modifier.padding(vertical = 10.dp).width(28.dp).height(1.dp).background(Ink.Hairline))
+            val shelf = androidx.compose.foundation.rememberScrollState()
+            Column(
+                Modifier.weight(1f).fillMaxWidth().smoothWheel(shelf).verticalScroll(shelf),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                for (playlist in playlists) {
+                    RailItem(
+                        playlist.name,
+                        (screen as? Screen.PlaylistScreen)?.id == playlist.id,
+                        "rail-playlist",
+                        onClick = { onSelect(Screen.PlaylistScreen(playlist.id)) },
+                    ) { Collage(playlist.tracks, RailButton, 12.dp) }
+                }
+                RailIcon(S.newPlaylist, AppIcons.Add, false, "rail-new", onClick = onNewPlaylist)
             }
-            RailIcon(S.newPlaylist, AppIcons.Add, false, "rail-new", onClick = onNewPlaylist)
-        }
-        RailItem(S.profile, screen == Screen.Profile, "nav-profile", onClick = { onSelect(Screen.Profile) }) { hovered ->
-            ProfileAvatar(RailButton, hovered)
+            RailItem(S.profile, screen == Screen.Profile, "nav-profile", onClick = { onSelect(Screen.Profile) }) { hovered ->
+                Box {
+                    ProfileAvatar(RailButton, hovered)
+                    // With settings hidden the way to them is the profile, so the news waits there.
+                    if (!layout.shows(RailEntry.Settings) && updateDot()) UpdateBadge(Modifier.align(Alignment.TopEnd))
+                }
+            }
         }
     }
 }
@@ -726,6 +733,7 @@ private fun FavoritesTile(lit: Boolean) {
 
 private val RailWidth = 72.dp
 private val RailButton = 44.dp
+private val RailSlot = RailButton + 8.dp
 @Composable
 private fun RailIcon(name: String, icon: ImageVector, selected: Boolean, tag: String, onClick: () -> Unit) =
     RailItem(name, selected, tag, onClick) { hovered ->
@@ -778,7 +786,7 @@ private fun RailItem(
             offset = androidx.compose.ui.unit.DpOffset((-6).dp, 0.dp),
         ),
     ) {
-        Box(Modifier.fillMaxWidth().height(RailButton + 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(RailSlot), contentAlignment = Alignment.Center) {
             Box(
                 Modifier
                     .align(Alignment.CenterStart)

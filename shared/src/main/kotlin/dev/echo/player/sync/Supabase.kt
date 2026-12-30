@@ -136,7 +136,7 @@ class Supabase(
     private val key: String = EchoCloud.KEY,
 ) : CloudApi, ProfileApi {
 
-    /** The page that signs in with [provider] ("github", "google") and then comes back to [redirect]. */
+    /** The page that signs in with [provider] ("github") and then comes back to [redirect]. */
     fun authorizeUrl(provider: String, redirect: String, challenge: String): String =
         "$url/auth/v1/authorize".toHttpUrl().newBuilder()
             .addQueryParameter("provider", provider)
@@ -144,21 +144,6 @@ class Supabase(
             .addQueryParameter("code_challenge", challenge)
             .addQueryParameter("code_challenge_method", "s256")
             .build().toString()
-
-    /** Mails a sign-in link to [email]; opening it comes back to [redirect]. New addresses get an account. */
-    fun sendMagicLink(email: String, redirect: String, challenge: String) {
-        val target = "$url/auth/v1/otp".toHttpUrl().newBuilder().addQueryParameter("redirect_to", redirect).build()
-        call(
-            Request.Builder().url(target).post(
-                JSONObject()
-                    .put("email", email.trim())
-                    .put("create_user", true)
-                    .put("code_challenge", challenge)
-                    .put("code_challenge_method", "s256")
-                    .toBody(),
-            ),
-        )
-    }
 
     override fun exchange(code: String, verifier: String): Session =
         token("pkce", JSONObject().put("auth_code", code).put("code_verifier", verifier))
@@ -169,7 +154,7 @@ class Supabase(
     private fun token(grant: String, body: JSONObject): Session {
         val o = JSONObject(call(Request.Builder().url("$url/auth/v1/token?grant_type=$grant").post(body.toBody())))
         val user = o.getJSONObject("user")
-        // GitHub's name and avatar, as Supabase passes them on; nothing for a sign-in by mail.
+        // GitHub's name and avatar, as Supabase passes them on; nothing for an account made by mail, as older versions could.
         val meta = user.optJSONObject("user_metadata") ?: JSONObject()
         fun meta(vararg keys: String) = keys.firstNotNullOfOrNull { k -> meta.optString(k).trim().ifEmpty { null } }
         return Session(

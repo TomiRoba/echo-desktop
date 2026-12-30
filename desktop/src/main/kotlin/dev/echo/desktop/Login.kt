@@ -21,8 +21,8 @@ import java.net.URLDecoder
 import kotlin.coroutines.coroutineContext
 
 /**
- * Signing in from the desktop: the browser does the signing in (GitHub's page, or the link in
- * the mail), then comes back to a tiny server Echo runs on this computer for that one moment.
+ * Signing in from the desktop: the browser does the signing in on GitHub's page,
+ * then comes back to a tiny server Echo runs on this computer for that one moment.
  * The address must be listed in Supabase → Authentication → URL Configuration.
  */
 class Login(
@@ -38,8 +38,6 @@ class Login(
         data object Idle : Step
         /** Waiting for the listener to finish on GitHub's page. */
         data object InBrowser : Step
-        /** The link is in the mail, waiting for it to be opened. */
-        data class LinkSent(val email: String) : Step
         data object Finishing : Step
         data class Failed(val reason: String) : Step
     }
@@ -55,11 +53,6 @@ class Login(
     fun withGitHub() = begin { challenge ->
         browse(supabase.authorizeUrl("github", redirect, challenge))
         Step.InBrowser
-    }
-
-    fun withEmail(email: String) = begin { challenge ->
-        supabase.sendMagicLink(email, redirect, challenge)
-        Step.LinkSent(email.trim())
     }
 
     fun cancel() {

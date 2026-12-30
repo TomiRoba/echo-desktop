@@ -247,9 +247,6 @@ abstract class Strings {
     abstract val accountHint: String
     abstract val accountExpired: String
     abstract val signInGitHub: String
-    abstract val signInEmail: String
-    abstract val emailPlaceholder: String
-    abstract val sendLink: String
     abstract val finishInBrowser: String
     abstract val signingIn: String
     abstract val loginPortBusy: String
@@ -263,7 +260,6 @@ abstract class Strings {
     abstract val syncWaiting: String
     abstract val syncFailed: String
     abstract val signedIn: String
-    abstract fun linkSent(email: String): String
     abstract fun loginFailed(reason: String): String
     abstract fun syncedAt(time: String): String
     abstract val profile: String
@@ -348,6 +344,9 @@ abstract class Strings {
     abstract val playerClassic: String
     abstract val playerVinyl: String
     abstract val waveLookHint: String
+    abstract val sidebar: String
+    abstract val sidebarHint: String
+    abstract val sidebarReset: String
     abstract val waveNova: String
     abstract val waveEclipse: String
     abstract val waveGalaxy: String

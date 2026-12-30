@@ -25,17 +25,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalTestApi::class)
 class LoginTest {
@@ -154,33 +149,18 @@ class LoginTest {
         waitFor { login.step.value == Login.Step.Failed("%zz") }
     }
 
-    /** The mail's answer comes after another way to sign in was picked: good or bad, it no longer matters. */
+    /** GitHub's page was closed and the button pressed again: the new try gets the port, and its answer counts. */
     @Test
-    fun aLateMailAnswerLeavesTheNewerSignInAlone() {
-        for (code in listOf(200, 500)) {
-            val asked = CountDownLatch(1)
-            val go = CountDownLatch(1)
-            val answered = CountDownLatch(1)
-            val slow = OkHttpClient.Builder().addInterceptor { chain ->
-                asked.countDown()
-                go.await()
-                answered.countDown()
-                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("-").body("{}".toResponseBody()).build()
-            }.build()
-            val server = Supabase(slow, url = "https://example.supabase.co", key = "public")
-            val login = Login(CloudSync(library(), FakeCloud(), MemoryStore(), scope), server, scope, port = 47995, browse = {})
-            login.withEmail("me@example.com")
-            assertTrue(asked.await(10, TimeUnit.SECONDS))
-            // The port is free for the new sign-in although the old request still hangs.
-            login.withGitHub()
-            waitFor { login.step.value != Login.Step.Idle }
-            assertEquals(Login.Step.InBrowser, login.step.value)
-            go.countDown()
-            assertTrue(answered.await(10, TimeUnit.SECONDS))
-            Thread.sleep(200)
-            assertEquals(Login.Step.InBrowser, login.step.value)
-            login.cancel()
-        }
+    fun aSecondTryTakesOverFromTheFirst() {
+        val sync = CloudSync(library(), FakeCloud(), MemoryStore(), scope)
+        val opened = java.util.concurrent.atomic.AtomicInteger()
+        val login = Login(sync, supabase, scope, port = 47995, browse = { opened.incrementAndGet() })
+        login.withGitHub()
+        waitFor { opened.get() == 1 && login.step.value == Login.Step.InBrowser }
+        login.withGitHub()
+        waitFor { opened.get() == 2 }
+        assertEquals(200, comeBack(47995, "code=good").first)
+        waitFor { sync.account.value is Account.SignedIn }
     }
 
     private fun waitFor(check: () -> Boolean) {

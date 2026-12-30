@@ -266,6 +266,7 @@ private fun start() {
     Scenery.on = settings.liveBackground
     PlayerLook.style = settings.playerStyle
     WaveStyle.look = settings.waveLook
+    Rail.layout = settings.rail
     Island.mode = settings.miniPlayer
     Island.taskbarSide = settings.taskbarSide
     Island.otherMedia = settings.otherMedia
@@ -406,6 +407,7 @@ private fun start() {
         LaunchedEffect(Unit) { snapshotFlow { Scenery.on }.drop(1).collect { settings.liveBackground = it } }
         LaunchedEffect(Unit) { snapshotFlow { PlayerLook.style }.drop(1).collect { settings.playerStyle = it } }
         LaunchedEffect(Unit) { snapshotFlow { WaveStyle.look }.drop(1).collect { settings.waveLook = it } }
+        LaunchedEffect(Unit) { snapshotFlow { Rail.layout }.drop(1).collect { settings.rail = it } }
         LaunchedEffect(Unit) { snapshotFlow { Island.mode }.drop(1).collect { settings.miniPlayer = it } }
         LaunchedEffect(Unit) { snapshotFlow { Island.taskbarSide }.drop(1).collect { settings.taskbarSide = it } }
         LaunchedEffect(Unit) { snapshotFlow { Island.otherMedia }.drop(1).collect { settings.otherMedia = it } }

@@ -472,6 +472,8 @@ fun ProfileScreen(
     library: Library, bottomInset: Dp = 0.dp, cloud: CloudSync? = null, login: Login? = null,
     onRecap: () -> Unit = {},
     onArtist: (String) -> Unit = {},
+    /** Given when settings have no button of their own on the panel. */
+    onSettings: (() -> Unit)? = null,
 ) {
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
@@ -493,6 +495,10 @@ fun ProfileScreen(
                 if (cloud != null && login != null) {
                     Spacer(Modifier.height(28.dp))
                     ProfileGroup(S.account) { AccountCard(cloud, login) }
+                }
+                if (onSettings != null) {
+                    Spacer(Modifier.height(28.dp))
+                    CapsuleButton(S.settings, modifier = Modifier.testTag("profile-settings"), onClick = onSettings)
                 }
             }
         }
